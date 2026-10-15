@@ -82,12 +82,11 @@ func (h *Websocket) Run() {
 		}
 	}()
 	go func() {
-		var err error
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case err = <-errCh:
+			case <-errCh:
 				newlog.SetLabel(newlog.LackLog)
 			}
 		}

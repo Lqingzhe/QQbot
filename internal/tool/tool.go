@@ -11,4 +11,4 @@ func GetRoutKet(Types ...string) string {
 	} else {
 		return strings.Join(Types[:3], " ")
 	}
-} //一次传入onebot11协议中三级type，如果少于三级可以不传
+} // pass onebot11 protocol three-level type, can omit if less than three levels

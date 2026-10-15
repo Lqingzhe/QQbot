@@ -1,82 +1,24 @@
 package main
 
 import (
+	"context"
 	"demo/internal/config"
-	"demo/internal/handler"
+	"demo/internal/model"
 	"demo/internal/service"
 	newlog "demo/pkg/log"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"sync"
+
+	"github.com/gorilla/websocket"
 )
 
-//	func main() {
-//		// 1. 连接 NapCat 的正向 WS 服务端
-//		conn, _, err := websocket.DefaultDialer.Dial("ws://127.0.0.1:3001?access_token=token", nil)
-//		if err != nil {
-//			log.Fatal("连接失败:", err)
-//		}
-//		defer conn.Close()
-//
-//		// 2. 发消息的辅助函数
-//		send := func(action string, params map[string]interface{}) {
-//			req := map[string]interface{}{
-//				"action": action,
-//				"params": params,
-//				"echo":   "req-1", // 用于匹配响应
-//			}
-//			data, _ := json.Marshal(req)
-//			conn.WriteMessage(websocket.TextMessage, data)
-//		}
-//
-//		// 3. 开一个协程持续读消息
-//		go func() {
-//			for {
-//				messagetype, msg, err := conn.ReadMessage()
-//				if err != nil {
-//					log.Println("读取结束:", err)
-//					return
-//				}
-//
-//				// 先解析出 post_type，判断是事件还是 API 响应
-//				var raw map[string]any
-//				json.Unmarshal(msg, &raw)
-//				fmt.Println("messagetype:", messagetype)
-//				fmt.Println("raw message1: ", raw)
-//				var resp model.OneBotResp
-//				json.Unmarshal(msg, &resp)
-//				fmt.Println("resp2: ", resp)
-//				// API 响应（含 echo 字段）
-//				if echo, ok := raw["echo"].(string); ok {
-//					fmt.Printf("[API响应]3 echo=%s status=%v\n", echo, raw["status"])
-//					continue
-//				}
-//
-//				// 事件推送（含 post_type 字段）
-//				if postType, ok := raw["post_type"].(string); ok {
-//					fmt.Printf("[事件]4 post_type=%s\n", postType)
-//
-//					// 如果是私聊消息，回复一句话
-//					if postType == "message" {
-//						if msgType, _ := raw["message_type"].(string); msgType == "private" {
-//							userID := int64(raw["user_id"].(float64))
-//							fmt.Printf("  5收到私聊消息，来自 %d，内容: %v\n", userID, raw["raw_message"])
-//							send("send_private_msg", map[string]any{
-//								"user_id": userID,
-//								"message": "Hello from Go!",
-//							})
-//						}
-//					}
-//				}
-//			}
-//		}()
-//
-//		// 4. 主动调用一次 API 测试（获取登录信息）
-//		send("get_login_info", map[string]any{})
-//
-//		// 5. 阻塞主协程
-//		fmt.Scanln()
-//		fmt.Println("退出")
-//	}
+/*
 func main() {
-	newlog.SetIgnoreModel()
+	newlog.SetDebugModel()
 
 	Config := config.GetConfig()
 	logger := newlog.InitLog("QQbot", Config.Global.DeviceID)
@@ -89,4 +31,115 @@ func main() {
 	Service.Run(Config)
 	Handler.Run()
 
+}
+*/
+
+type MessageSender struct {
+	conn   *websocket.Conn
+	sendCh chan model.Message
+	mu     sync.Mutex
+}
+
+func NewMessageSender(conn *websocket.Conn) *MessageSender {
+	return &MessageSender{
+		conn:   conn,
+		sendCh: make(chan model.Message, 100),
+	}
+}
+
+func (s *MessageSender) SendCh() chan model.Message {
+	return s.sendCh
+}
+
+func (s *MessageSender) Run(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case msg := <-s.sendCh:
+			s.mu.Lock()
+			err := s.conn.WriteMessage(msg.MessageType, msg.Message)
+			s.mu.Unlock()
+			if err != nil {
+				log.Printf("Failed to send message: %v", err)
+			}
+		}
+	}
+}
+
+func main() {
+	newlog.SetDebugModel()
+
+	cfg := config.GetConfig()
+	logger := newlog.InitLog("QQbot", cfg.Global.DeviceID)
+
+	url := fmt.Sprintf("ws://127.0.0.1:%d?access_token=token", cfg.Api.ListenerPort)
+	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
+	if err != nil {
+		logger.LogInitFatal(err, "websocket connect fail")
+	}
+	defer conn.Close()
+
+	sender := NewMessageSender(conn)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var wg sync.WaitGroup
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		sender.Run(ctx)
+	}()
+
+	operator := service.SetOperatorHub(sender.SendCh(), 0)
+
+	svc := service.NewService(cfg, operator)
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case msg := <-svc.GetLogCh():
+				msg.Log()
+			}
+		}
+	}()
+
+	go func() {
+		for {
+			_, message, err := conn.ReadMessage()
+			if err != nil {
+				log.Printf("Read error: %v", err)
+				cancel()
+				return
+			}
+
+			var oneBotResp model.OneBotResp
+			if err := json.Unmarshal(message, &oneBotResp); err != nil {
+				log.Printf("Unmarshal error: %v", err)
+				continue
+			}
+
+			if oneBotResp.Echo != "" || oneBotResp.Status != "" {
+				continue
+			}
+
+			traceID := "trace-" + fmt.Sprintf("%d", oneBotResp.Time)
+			_ = context.WithValue(ctx, "trace_id", traceID)
+			svc.DistributeMessage(logger, traceID, &oneBotResp)
+		}
+	}()
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt)
+	<-sigCh
+
+	cancel()
+	wg.Wait()
+	log.Println("Shutdown complete")
 }

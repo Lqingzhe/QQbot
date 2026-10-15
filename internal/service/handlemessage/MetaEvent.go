@@ -1,3 +1,10 @@
 package handlemessage
 
-//func (o *OfficialPlug) (ctx context.Context, sendCh chan model.Message, Event *model.Event)
+import (
+	"context"
+	"demo/internal/model"
+)
+
+func MetaEvent(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
+}

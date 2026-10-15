@@ -19,7 +19,7 @@ type HandlerConfig struct {
 	ChannelLength int64
 }
 type ApiConfig struct {
-	ListenerPost int64
+	ListenerPort int64
 }
 type GlobalConfig struct {
 	DeviceID int

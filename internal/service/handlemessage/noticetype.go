@@ -5,38 +5,38 @@ import (
 	"demo/internal/model"
 )
 
-func (o *OfficialPlug) Poke(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func Poke(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
 
-func (o *OfficialPlug) ClientStatus(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func ClientStatus(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
 
-func (o *OfficialPlug) FriendRecall(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func FriendRecall(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
-func (o *OfficialPlug) GroupRecall(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
-}
-
-func (o *OfficialPlug) GroupBan(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
-}
-func (o *OfficialPlug) GroupListBan(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func GroupRecall(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
 
-func (o *OfficialPlug) GroupIncrease(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func GroupBan(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
-func (o *OfficialPlug) GroupKickMe(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func GroupListBan(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
 
-func (o *OfficialPlug) GroupSetAdmin(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
-
+func GroupIncrease(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
-func (o *OfficialPlug) GroupUnsetAdmin(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+func GroupKickMe(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
+}
 
+func GroupSetAdmin(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
+}
+func GroupUnsetAdmin(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	return nil
 }
