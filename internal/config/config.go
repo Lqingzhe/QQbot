@@ -22,6 +22,10 @@ func GetConfig() *model.Config {
 				QQid:      410082155,
 				IsPrivate: true,
 			},
+			{
+				QQid:      1576874749,
+				IsPrivate: true,
+			},
 		},
 	}
 }

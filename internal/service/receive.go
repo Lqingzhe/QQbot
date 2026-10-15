@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-
 func (s *Service) Run(config *model.Config) {
 	s.config = config
 	l := config.ResponserList
@@ -26,7 +25,7 @@ func (s *Service) Run(config *model.Config) {
 }
 func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBotResp *model.OneBotResp) {
 	if oneBotResp.Echo != "" || oneBotResp.Status != "" {
-		s.logCh <- logger.AddOperation("API Response").AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+		s.logCh <- logger.AddOperation("API Response").AddTraceID(oneBotResp.Echo + " DistributeMessage1").AddLevel(newerror.LevelInfo)
 		return
 	}
 	var err error
@@ -59,6 +58,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 			case model.NotifyNt_Poke:
 			case model.NotifyNt_Honor:
 			case model.NotifyNt_LuckyKing:
+			case model.NotifyNt_InputStatus:
 			default:
 				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
 				return
@@ -68,7 +68,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 			case model.EssenceNt_Add:
 			case model.EssenceNt_Delete:
 			default:
-				s.logCh <- logger.AddOperation("API Response").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 				return
 			}
 		case model.ClientStatusNt:
@@ -92,15 +92,15 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 			case model.GroupDecrease_Kick:
 			case model.GroupDecrease_Leave:
 			default:
-					s.logCh <- logger.AddOperation("API Response").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
-					return
+				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				return
 			}
 		case model.GroupAdminNt:
 			switch oneBotResp.SubType {
 			case model.GroupAdmin_Set:
 			case model.GroupAdmin_Unset:
 			default:
-				s.logCh <- logger.AddOperation("API Response").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 				return
 			}
 		case model.GroupUploadNt:
@@ -116,7 +116,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 			case model.GroupReq_Add:
 			case model.GroupReq_Invite:
 			default:
-				s.logCh <- logger.AddOperation("API Response").AddError(errors.New("RequestType: "+oneBotResp.RequestType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("RequestType: "+oneBotResp.RequestType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 				return
 			}
 		default:
@@ -131,7 +131,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 			case model.LifeCycleME_Disable:
 			case model.LifeCycleME_Enable:
 			default:
-				s.logCh <- logger.AddOperation("API Response").AddError(errors.New("MetaEventType: "+oneBotResp.MetaEventType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("MetaEventType: "+oneBotResp.MetaEventType.String()+" unknown SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 				return
 			}
 		case model.HeartBeatME:
@@ -143,10 +143,10 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 		s.logCh <- logger.AddOperation("Handle Message").AddError(errors.New("Unknown PostType: "+oneBotResp.PostType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
 		return
 	}
-	if err!=nil{
-		err2:=newerror.TranslateError(err)
-		s.logCh<-logger.AddOperation("Handle Message").
-			AddError(err2,err2.StatusCode).
+	if err != nil {
+		err2 := newerror.TranslateError(err)
+		s.logCh <- logger.AddOperation("Handle Message").
+			AddError(err2, err2.StatusCode).
 			AddLevel(err2.LogLevel)
 		return
 	}

@@ -1,64 +1,96 @@
 package agent
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"net/http"
-	"time"
+	"fmt"
+	"sync"
+
+	"github.com/cloudwego/eino-ext/components/model/openai"
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/schema"
 )
 
-type ChatMessage struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+const maxHistoryRounds = 30
+
+var (
+	chatModel    model.ChatModel
+	historyStore *HistoryStore
+)
+
+type HistoryStore struct {
+	mu       sync.RWMutex
+	historys map[string][]*schema.Message
 }
 
-type ChatRequest struct {
-	Model    string        `json:"model"`
-	Messages []ChatMessage `json:"messages"`
-}
-
-type ChatResponse struct {
-	Choices []struct {
-		Message ChatMessage `json:"message"`
-	} `json:"choices"`
-}
-
-func CallLLM(ctx context.Context, userMessage string) (string, error) {
-	reqBody := ChatRequest{
-		Model: ModelName,
-		Messages: []ChatMessage{
-			{Role: "system", Content: Prompt},
-			{Role: "user", Content: userMessage},
-		},
+func NewHistoryStore() *HistoryStore {
+	return &HistoryStore{
+		historys: make(map[string][]*schema.Message),
 	}
+}
 
-	data, err := json.Marshal(reqBody)
+func (h *HistoryStore) Get(sessionID string) []*schema.Message {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.historys[sessionID]
+}
+
+func (h *HistoryStore) Append(sessionID string, msgs ...*schema.Message) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.historys[sessionID] = append(h.historys[sessionID], msgs...)
+	// maxHistoryRounds rounds, each round has user + assistant = 2 messages
+	maxMsgs := maxHistoryRounds * 2
+	if len(h.historys[sessionID]) > maxMsgs {
+		h.historys[sessionID] = h.historys[sessionID][len(h.historys[sessionID])-maxMsgs:]
+	}
+}
+
+func (h *HistoryStore) Clear(sessionID string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.historys, sessionID)
+}
+
+func init() {
+	historyStore = NewHistoryStore()
+	chatModel = mustCreateChatModel()
+}
+
+func mustCreateChatModel() model.ChatModel {
+	m, err := openai.NewChatModel(context.Background(), &openai.ChatModelConfig{
+		Model:   ModelName,
+		APIKey:  APIKey,
+		BaseURL: APIURL,
+	})
+	if err != nil {
+		panic("agent: failed to create chat model: " + err.Error())
+	}
+	return m
+}
+
+func BuildSessionID(isPrivate bool, targetID int64) string {
+	prefix := "group"
+	if isPrivate {
+		prefix = "private"
+	}
+	return fmt.Sprintf("%s_%d", prefix, targetID)
+}
+
+func CallLLM(ctx context.Context, sessionID string, userMessage string) (string, error) {
+	userMsg := schema.UserMessage(userMessage)
+
+	history := historyStore.Get(sessionID)
+	msgs := make([]*schema.Message, 0, len(history)+2)
+	msgs = append(msgs, schema.SystemMessage(Prompt))
+	msgs = append(msgs, history...)
+	msgs = append(msgs, userMsg)
+
+	resp, err := chatModel.Generate(ctx, msgs)
 	if err != nil {
 		return "", err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "POST", APIURL, bytes.NewBuffer(data))
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+APIKey)
+	historyStore.Append(sessionID, userMsg, resp)
 
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	var chatResp ChatResponse
-	if err := json.NewDecoder(resp.Body).Decode(&chatResp); err != nil {
-		return "", err
-	}
-
-	if len(chatResp.Choices) > 0 {
-		return chatResp.Choices[0].Message.Content, nil
-	}
-	return "", nil
+	return resp.Content, nil
 }

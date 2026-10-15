@@ -13,7 +13,8 @@ func Private(ctx context.Context, sendCh chan model.Message, Event *model.Event)
 		return nil
 	}
 
-	reply, err := agent.CallLLM(ctx, userMsg)
+	sessionID := agent.BuildSessionID(true, Event.UserID)
+	reply, err := agent.CallLLM(ctx, sessionID, userMsg)
 	if err != nil {
 		return err
 	}
@@ -49,5 +50,43 @@ func Private(ctx context.Context, sendCh chan model.Message, Event *model.Event)
 }
 
 func Group(ctx context.Context, sendCh chan model.Message, Event *model.Event) error {
+	userMsg := Event.RawMessage
+	if userMsg == "" {
+		return nil
+	}
+
+	sessionID := agent.BuildSessionID(false, Event.GroupID)
+	reply, err := agent.CallLLM(ctx, sessionID, userMsg)
+	if err != nil {
+		return err
+	}
+
+	msgSeg := model.MessageSegment{
+		Type: "text",
+		Data: map[string]any{
+			"text": reply,
+		},
+	}
+
+	sendMsg := model.Message{
+		MessageType: 1,
+	}
+
+	action := map[string]any{
+		"action": "send_group_msg",
+		"params": map[string]any{
+			"group_id": Event.GroupID,
+			"message":  []model.MessageSegment{msgSeg},
+		},
+		"echo": "group-reply-" + string(rune(Event.MessageID)),
+	}
+
+	data, err := json.Marshal(action)
+	if err != nil {
+		return err
+	}
+
+	sendMsg.Message = data
+	sendCh <- sendMsg
 	return nil
 }

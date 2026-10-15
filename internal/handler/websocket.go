@@ -27,11 +27,13 @@ func NewWebsocket(URL string, logger newlog.Logger, service *service.Service) (n
 	conn, resp, err := websocket.DefaultDialer.Dial(URL, nil)
 	if err != nil {
 		if resp != nil {
-			err = newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError).SetHttpError(resp.StatusCode, "websocket dial error")
+			err = newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError)
 			resp.Body.Close()
+			newlog.LogGreenf("1", true)
 			return nil, err
 		}
-		return nil, newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError).SetHttpError(-1, "tcp connect error")
+		newlog.LogGreenf("2", true)
+		return nil, newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError)
 	}
 	newlog.SetLabel("Lack Config To limit Channel Capacity")
 	ch := make(chan model.Message, 100)

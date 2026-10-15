@@ -97,7 +97,7 @@ func TranslateError(err error) *Error {
 	var err2 *Error
 	err2, ok := errors.AsType[*Error](err)
 	if !ok {
-		return MakeError(CodeInternalError, fmt.Errorf("%s%w", `Type Assertion To "*newerror.Error" Error`, err), LevelError).
+		return MakeError(CodeInternalError, fmt.Errorf("%s%w", `Type Assertion To "*newerror.Error" Error `, err), LevelError).
 			SetHttpError(http.StatusInternalServerError, "Type Assertion Error").
 			AddErrorTrace("error:TranslateError")
 	}
