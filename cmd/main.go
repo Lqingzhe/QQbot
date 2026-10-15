@@ -1,19 +1,13 @@
 package main
 
 import (
-	"context"
 	"demo/internal/config"
-	"demo/internal/model"
+	"demo/internal/handler"
 	"demo/internal/service"
 	newlog "demo/pkg/log"
-	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"os/signal"
-	"sync"
-
-	"github.com/gorilla/websocket"
 )
 
 /*
@@ -34,112 +28,28 @@ func main() {
 }
 */
 
-type MessageSender struct {
-	conn   *websocket.Conn
-	sendCh chan model.Message
-	mu     sync.Mutex
-}
-
-func NewMessageSender(conn *websocket.Conn) *MessageSender {
-	return &MessageSender{
-		conn:   conn,
-		sendCh: make(chan model.Message, 100),
-	}
-}
-
-func (s *MessageSender) SendCh() chan model.Message {
-	return s.sendCh
-}
-
-func (s *MessageSender) Run(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case msg := <-s.sendCh:
-			s.mu.Lock()
-			err := s.conn.WriteMessage(msg.MessageType, msg.Message)
-			s.mu.Unlock()
-			if err != nil {
-				log.Printf("Failed to send message: %v", err)
-			}
-		}
-	}
-}
-
 func main() {
 	newlog.SetDebugModel()
 
 	cfg := config.GetConfig()
 	logger := newlog.InitLog("QQbot", cfg.Global.DeviceID)
 
-	url := fmt.Sprintf("ws://127.0.0.1:%d?access_token=token", cfg.Api.ListenerPort)
-	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
-	if err != nil {
-		logger.LogInitFatal(err, "websocket connect fail")
-	}
-	defer conn.Close()
-
-	sender := NewMessageSender(conn)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	var wg sync.WaitGroup
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		sender.Run(ctx)
-	}()
-
-	operator := service.SetOperatorHub(sender.SendCh(), 0)
-
+	operator := service.SetOperatorHub(nil, 0)
 	svc := service.NewService(cfg, operator)
+	svc.Run(cfg)
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case msg := <-svc.GetLogCh():
-				msg.Log()
-			}
-		}
-	}()
+	url := fmt.Sprintf("ws://127.0.0.1:%d?access_token=token", cfg.Api.ListenerPort)
+	handler, err := handler.NewWebsocket(url, logger, svc)
+	if err != nil {
+		logger.LogInitFatal(err, "handler create fail")
+	}
 
-	go func() {
-		for {
-			_, message, err := conn.ReadMessage()
-			if err != nil {
-				log.Printf("Read error: %v", err)
-				cancel()
-				return
-			}
+	svc.SetSendCh(handler.SendCh)
 
-			var oneBotResp model.OneBotResp
-			if err := json.Unmarshal(message, &oneBotResp); err != nil {
-				log.Printf("Unmarshal error: %v", err)
-				continue
-			}
-
-			if oneBotResp.Echo != "" || oneBotResp.Status != "" {
-				continue
-			}
-
-			traceID := "trace-" + fmt.Sprintf("%d", oneBotResp.Time)
-			_ = context.WithValue(ctx, "trace_id", traceID)
-			svc.DistributeMessage(logger, traceID, &oneBotResp)
-		}
-	}()
+	go handler.Run()
 
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt)
 	<-sigCh
-
-	cancel()
-	wg.Wait()
-	log.Println("Shutdown complete")
+	handler.Close()
 }

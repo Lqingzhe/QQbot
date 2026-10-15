@@ -44,6 +44,15 @@ func (s *Service) GetSendCh() chan model.Message {
 	return s.sendCh
 }
 
+func (s *Service) SetSendCh(ch chan model.Message) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sendCh = ch
+	if s.operatorHub != nil {
+		s.operatorHub.sendCh = ch
+	}
+}
+
 func (s *Service) SetSelfQQ(qq int64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
