@@ -5,7 +5,10 @@ import (
 	"qqbot/internal/model"
 )
 
-//func(context.Context, chan model.Message,*model.Event) error
+// func(context.Context, chan model.Message,*model.Event) error
+func (o *Operator) handleMessage(ctx context.Context, event *model.Event) {
+
+}
 
 func Private(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {

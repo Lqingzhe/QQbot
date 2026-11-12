@@ -40,7 +40,8 @@ type MessageData struct {
 func (_ *MessageData) Data() {}
 
 type ChatCacheModel struct {
-	SessionID int64
-	IsPrivate bool
-	Data      []byte
+	SessionID     int64
+	IsPrivate     bool
+	Data          []byte
+	LastMessageID int64
 }

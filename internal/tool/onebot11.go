@@ -52,7 +52,7 @@ func MakePrivateMessage(goalUserID int64, message []*model.MessageSegment) model
 		},
 	}
 }
-func MakeGroupMessage(groupID int64, message *model.MessageSegment) model.Message {
+func MakeGroupMessage(groupID int64, message []*model.MessageSegment) model.Message {
 	return model.Message{
 		Action: "send_group_msg",
 		Params: map[string]any{

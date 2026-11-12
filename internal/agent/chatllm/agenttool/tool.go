@@ -3,6 +3,7 @@ package agenttool
 import (
 	"errors"
 	"net/http"
+	"qqbot/internal/model"
 	"sync"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
@@ -17,12 +18,12 @@ type Tool struct {
 	rwMu              sync.RWMutex
 }
 
-func NewTool(logger newlog.Logger) *Tool {
+func NewTool(dbContext *model.DBContext, logger newlog.Logger) *Tool {
 	newTool := &Tool{
 		TimelinessToolHub: make(map[string]einotool.InvokableTool),
 		ReturnToolHub:     make(map[string]einotool.InvokableTool),
 	}
-	newTool.registerOfficialTimelinessTool(logger)
+	newTool.registerOfficialTimelinessTool(dbContext, logger)
 	newTool.registerOfficialReturnTool()
 	return newTool
 }

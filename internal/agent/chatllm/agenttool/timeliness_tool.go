@@ -3,6 +3,7 @@ package agenttool
 import (
 	"context"
 	"errors"
+	"qqbot/internal/model"
 	"time"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
@@ -19,13 +20,20 @@ func (i *Tool) RegisterTimelinessTool(toolName string, tool einotool.InvokableTo
 		return newerror.MakeError(newerror.CodeResourceDuplicate, errors.New("ReturnTool名字重复: "+toolName), newerror.LevelFatal)
 	}
 }
-func (i *Tool) registerOfficialTimelinessTool(logger newlog.Logger) {
-	err := i.RegisterTimelinessTool("get-time-now", NewGetTimeNow(logger))
+func (i *Tool) registerOfficialTimelinessTool(dbContext *model.DBContext,logger newlog.Logger) {
+	var err error
+	defer func(){
+		if err != nil {
+			err2 := newerror.TranslateError(err)
+			logger.AddOperation("注册Timeliness工具").AddLevel(err2.LogLevel).AddError(err2, err2.StatusCode).Log()
+			return
+		}
+	}()
+	err = i.RegisterTimelinessTool("get-time-now", NewGetTimeNow(logger))
 	if err != nil {
-		err2 := newerror.TranslateError(err)
-		logger.AddOperation("注册Timeliness工具").AddLevel(err2.LogLevel).AddError(err2, err2.StatusCode).Log()
 		return
 	}
+	err=i.RegisterTimelinessTool("set-long-term-memery",NewSetLongTermMemery(dbContext,logger))
 }
 
 type GetTimeNow struct {
@@ -48,4 +56,22 @@ func (g *GetTimeNow) InvokableRun(ctx context.Context, _ string, _ ...einotool.O
 	traceID := ctx.Value("trace_id").(string)
 	g.logger.AddTraceID(traceID).AddLevel(newerror.LevelInfo).AddOperation("tool:GetTimeNow").Log()
 	return time.Now().String(), nil
+}
+
+type SetLongTermMemery struct {
+	logger    newlog.Logger
+	dbContext *model.DBContext
+} //用于模型生成长期记忆
+
+func NewSetLongTermMemery(dbContext *model.DBContext, logger newlog.Logger) *SetLongTermMemery {
+	return &SetLongTermMemery{
+		logger:    logger,
+		dbContext: dbContext,
+	}
+}
+func (i *SetLongTermMemery) Info(_ context.Context) (*schema.ToolInfo, error) {
+
+}
+func (i *SetLongTermMemery) InvokableRun(ctx context.Context, _ string, _ ...einotool.Option) (result string, err error) {
+
 }

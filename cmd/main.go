@@ -88,7 +88,11 @@ func main() {
 
 	Config := config.GetConfig()
 	logger := newlog.InitLog("QQbot", Config.Global.DeviceID)
-	eventOperatorHub, scheduleTask, agentTool, err := plug.RegisterPlug(Config, logger)
+	dbContext, err := dao.NewDBContext(Config)
+	if err != nil {
+		logger.LogInitFatal(err, "dbContext create fail")
+	}
+	eventOperatorHub, scheduleTask, agentTool, err := plug.RegisterPlug(Config, dbContext, logger)
 	if err != nil {
 		logger.LogInitFatal(err, "plug register failed")
 	}
@@ -99,10 +103,6 @@ func main() {
 	embeddingModel, err := embedding.NewEmbeddingModel(Config)
 	if err != nil {
 		logger.LogInitFatal(err, "embedding create fail")
-	}
-	dbContext, err := dao.NewDBContext(Config)
-	if err != nil {
-		logger.LogInitFatal(err, "dbContext create fail")
 	}
 	Agent := agent.NewAgent(chatLLM, embeddingModel)
 	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, Agent)

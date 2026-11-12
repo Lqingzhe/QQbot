@@ -2,12 +2,35 @@ package handlemessage
 
 import (
 	"context"
+	"math/rand"
 	"qqbot/internal/model"
+	"qqbot/internal/tool"
+
+	newerror "github.com/Lqingzhe/go-common-tool/error"
+	"github.com/bytedance/sonic"
 )
 
 func Poke(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
+		message := []*model.MessageSegment{until.MakeAtMessageSegment(event.UserID), until.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
+		var data []byte
+		var err error
+		if event.GroupID == 0 {
+			webMessage := until.MakeGroupMessage(event.GroupID, message)
+			data, err = sonic.Marshal(webMessage)
+			if err != nil {
+				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
+			}
+		} else {
+			webMessage := until.MakePrivateMessage(event.UserID, message)
+			data, err = sonic.Marshal(webMessage)
+			if err != nil {
+				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
+			}
+		}
+		sendCh <- until.MakeTextWebsocketMessage(data)
+		return nil
 	}
 }
 

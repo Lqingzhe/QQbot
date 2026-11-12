@@ -14,9 +14,13 @@ type Responser struct {
 	IsPrivate bool
 }
 type ServiceConfig struct {
-	SelfQQ        int64
-	ChannelLength int64
-	TimeoutSec    int64
+	SelfQQ          int64
+	ChannelLength   int64
+	TimeoutSec      int64
+	ReplyMessageHub ReplyMessageHub
+}
+type ReplyMessageHub struct {
+	Poke []string
 }
 type HandlerConfig struct {
 	ChannelLength int64

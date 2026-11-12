@@ -12,10 +12,10 @@ import (
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 )
 
-func RegisterPlug(config *model.Config, logger newlog.Logger) (*handlemessage.OperateHub, *service.TaskHub, *agenttool.Tool, error) {
+func RegisterPlug(config *model.Config, dbContext *model.DBContext, logger newlog.Logger) (*handlemessage.OperateHub, *service.TaskHub, *agenttool.Tool, error) {
 	eventOperator := eventplug.RegisterEventPlug(config)
 	scheduleTaskHub := scheduletaskplug.RegisterScheduleTask()
-	tool, err := agenttoolplug.RegisterAgentToolPlug(logger)
+	tool, err := agenttoolplug.RegisterAgentToolPlug(dbContext, logger)
 	if err != nil {
 		return nil, nil, nil, err
 	}

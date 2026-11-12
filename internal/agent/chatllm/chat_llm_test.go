@@ -3,6 +3,7 @@ package chatllm
 import (
 	"context"
 	"qqbot/internal/agent/chatllm/agenttool"
+	"qqbot/internal/dao"
 	"qqbot/internal/model"
 	"testing"
 
@@ -39,8 +40,12 @@ func TestLLM_GenerateChat(t *testing.T) {
 		},
 	}
 	logger := newlog.InitLog("test_GenerateChat", 1)
+	dbContext, err := dao.NewDBContext(config)
+	if err != nil {
+		t.Error(err)
+	}
 	ctx := context.WithValue(context.Background(), "trace_id", "123")
-	agentTool := agenttool.NewTool(logger)
+	agentTool := agenttool.NewTool(dbContext, logger)
 	runner, err := NewLLM(config, logger, agentTool)
 	if err != nil {
 		t.Error(err)

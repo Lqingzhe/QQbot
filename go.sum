@@ -4,6 +4,10 @@ github.com/Lqingzhe/go-common-tool v0.0.0-20261018111658-d2c03648d83d h1:EpSnL/K
 github.com/Lqingzhe/go-common-tool v0.0.0-20261018111658-d2c03648d83d/go.mod h1:/XP3i15NxKvODfShBwJO8vOuuq2SFSxS1oCyPiyiHnU=
 github.com/Lqingzhe/go-common-tool v0.0.1 h1:5/K5prES/LRlnqEyBxTqDsJNSVYMtSU7DiYiVBolnGI=
 github.com/Lqingzhe/go-common-tool v0.0.1/go.mod h1:FR8YmwJiilrK6a1s0j1EU4hTV2mJ+S3nSCkL9AzxXfU=
+github.com/Lqingzhe/go-common-tool v0.0.2 h1:riT+NvTTrQvEPAyztYF1fAYIKNxqoH7VPXEU/0veYWM=
+github.com/Lqingzhe/go-common-tool v0.0.2/go.mod h1:FR8YmwJiilrK6a1s0j1EU4hTV2mJ+S3nSCkL9AzxXfU=
+github.com/Lqingzhe/go-common-tool v0.0.3 h1:HapE7C9T7/PT26LXYbkLqerY4VrkJj+sFOhG+2U9OgM=
+github.com/Lqingzhe/go-common-tool v0.0.3/go.mod h1:YFLEzKMl2TKXfjXl1UuETriHPwPCHE4PBrIqhkkd3Nk=
 github.com/airbrake/gobrake v3.6.1+incompatible/go.mod h1:wM4gu3Cn0W0K7GUuVWnlXZU11AGBXMILnrdOU8Kn00o=
 github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPnH1Wvgk=
 github.com/bahlo/generic-list-go v0.2.0/go.mod h1:2KvAjgMlE5NNynlg/5iLrrCCZ2+5xWbdbCW3pNTGyYg=
@@ -85,8 +89,12 @@ github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 h1:iCEnooe7Ulw
 github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761/go.mod h1:5TJZWKEWniPve33vlWYSoGYefn3gLQRzjfDlhSJ9ZKM=
 github.com/jackc/pgx/v5 v5.11.0 h1:IzBBtyK9AHqf98cctWFifYSci2hgQR/cd56wB4p+ogg=
 github.com/jackc/pgx/v5 v5.11.0/go.mod h1:mal1tBGAFfLHvZzaYh77YS/eC6IX9OWbRV1QIIM0Jn4=
+github.com/jackc/pgx/v5 v5.12.0 h1:hWwax8YiGT0YiN50U1oIDn5kgR7KC2tG3rmavwpPkxY=
+github.com/jackc/pgx/v5 v5.12.0/go.mod h1:u2Fi6no03HCSBYE+ZVdLxbwdu3xyi2vU+K/YNJioSds=
 github.com/jackc/puddle/v2 v2.2.2 h1:PR8nw+E/1w0GLuRFSmiioY6UooMp6KJv0/61nB7icHo=
 github.com/jackc/puddle/v2 v2.2.2/go.mod h1:vriiEXHvEE654aYKXXjOvZM39qJ0q+azkZFrfEOc3H4=
+github.com/jackc/puddle/v2 v2.2.3 h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=
+github.com/jackc/puddle/v2 v2.2.3/go.mod h1:vriiEXHvEE654aYKXXjOvZM39qJ0q+azkZFrfEOc3H4=
 github.com/jessevdk/go-flags v1.4.0/go.mod h1:4FA24M0QyGHXBuZZK/XkWh8h0e1EYbRYJSGM75WSRxI=
 github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD/E=
 github.com/jinzhu/inflection v1.0.0/go.mod h1:h+uFLlag+Qp1Va5pdKtLDYj+kHp5pxUVkryuEj+Srlc=

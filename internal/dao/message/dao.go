@@ -13,9 +13,26 @@ type MessageInfo struct {
 func NewMessageInfo() *MessageInfo {
 	return &MessageInfo{}
 }
-
+func (i *MessageInfo) SetGroupMessage(groupID int64, messageID int64, sendUserID int64, content string) *MessageInfo {
+	i.SessionID = groupID
+	i.IsPrivate = false
+	i.MessageID = messageID
+	i.SendUserID = sendUserID
+	i.Content = content
+	return i
+}
+func (i *MessageInfo) SetPrivateMessage(sessionID int64, messageID int64, content string) *MessageInfo {
+	i.SessionID = sessionID
+	i.IsPrivate = true
+	i.MessageID = messageID
+	i.SendUserID = sessionID
+	i.Content = content
+	return i
+}
 func (i *MessageInfo) Get(ctx context.Context, dbContext *model.DBContext) (info *MessageInfo, exist bool, err error) {
-
+	if i.GotInfo == nil {
+		i.GotInfo = make([]*model.MessageData, 0)
+	}
 }
 func (i *MessageInfo) Set(ctx context.Context, dbContext *model.DBContext) (err error) {
 
