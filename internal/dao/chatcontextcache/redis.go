@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"qqbot/internal/model"
+	"qqbot/internal/dao"
 	"strconv"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
@@ -39,7 +39,7 @@ func keyToID(key string) (sessionID int64, isPrivate bool, err error) {
 	return sessionID, isPrivate, nil
 }
 
-func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (gotInfo *ContextInfo, exist bool, err error) {
+func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (gotInfo *ContextInfo, exist bool, err error) {
 	DBContext := dbContext.GetClient().Redis
 	result := DBContext.Client.HGetAll(ctx, idToKey(i.SessionID, i.IsPrivate))
 	if result.Err() != nil {
@@ -60,15 +60,15 @@ func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 	i.GotInfo.IsPrivate = i.IsPrivate
 	return gotInfo, true, nil
 }
-func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (err error) {
+func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().Redis
-	result := DBContext.Script[model.HSETEX].Run(ctx, DBContext.Client, []string{idToKey(i.SessionID, i.IsPrivate)}, []any{DBContext.CacheTime.Seconds(), "data", i.Data, "last_message_id", i.LastMessageID})
+	result := DBContext.Script[dao.HSETEX].Run(ctx, DBContext.Client, []string{idToKey(i.SessionID, i.IsPrivate)}, []any{DBContext.CacheTime.Seconds(), "data", i.Data, "last_message_id", i.LastMessageID})
 	if result.Err() != nil {
 		return newerror.MakeError(newerror.CodeDatabaseError, result.Err(), newerror.LevelError).SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
 	return nil
 }
-func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (err error) {
+func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().Redis
 	result := DBContext.Client.Del(ctx, idToKey(i.SessionID, i.IsPrivate))
 	if result.Err() != nil {
@@ -76,6 +76,6 @@ func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContex
 	}
 	return nil
 }
-func (i *ContextInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (exist bool, err error) {
+func (i *ContextInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (exist bool, err error) {
 	return false, newerror.MakeError(newerror.CodeInternalError, errors.New("Update Is Not Useful"), newerror.LevelError).SetHttpError(http.StatusInternalServerError, "Internal Error")
 }

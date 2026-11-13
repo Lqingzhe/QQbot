@@ -2,7 +2,10 @@ package message
 
 import (
 	"context"
+	"qqbot/internal/dao"
 	"qqbot/internal/model"
+
+	newerror "github.com/Lqingzhe/go-common-tool/error"
 )
 
 type MessageInfo struct {
@@ -29,14 +32,23 @@ func (i *MessageInfo) SetPrivateMessage(sessionID int64, messageID int64, conten
 	i.Content = content
 	return i
 }
-func (i *MessageInfo) Get(ctx context.Context, dbContext *model.DBContext) (info *MessageInfo, exist bool, err error) {
+func (i *MessageInfo) Get(ctx context.Context, dbContext *dao.DBContext) (info *MessageInfo, exist bool, err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("Message:Get")
+	}()
 	if i.GotInfo == nil {
 		i.GotInfo = make([]*model.MessageData, 0)
 	}
 }
-func (i *MessageInfo) Set(ctx context.Context, dbContext *model.DBContext) (err error) {
+func (i *MessageInfo) Set(ctx context.Context, dbContext *dao.DBContext) (err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("Message:Set")
+	}()
 
 }
-func (i *MessageInfo) Delete(ctx context.Context, dbContext *model.DBContext) (err error) {
+func (i *MessageInfo) Delete(ctx context.Context, dbContext *dao.DBContext) (err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("Message:Delete")
+	}()
 
 }

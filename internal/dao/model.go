@@ -1,4 +1,4 @@
-package model
+package dao
 
 import (
 	"time"
@@ -17,8 +17,9 @@ func (d *DBContext) GetClient() *DBContext {
 }
 
 type PgVectorContext struct {
-	Client *gorm.DB
-	Limit  int64
+	Client               *gorm.DB
+	CreateInBatchesLimit int64
+	VectorSimilarLimit   float32 //限制0-1，越小表示范围越精准
 }
 type RedisContext struct {
 	Client    *redis.Client

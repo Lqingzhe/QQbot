@@ -15,10 +15,11 @@ type MemeryModel struct {
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 
-	SessionID int64
-	UserID    int64
-	Content   string
-	Vector    []float32
+	SessionID  int64
+	UserID     int64
+	Content    string
+	Vector     []float32
+	CatchTimes int64
 	//缺少置信度部分
 }
 
@@ -43,5 +44,6 @@ type ChatCacheModel struct {
 	SessionID     int64
 	IsPrivate     bool
 	Data          []byte
+	TokenCount    int64
 	LastMessageID int64
 }

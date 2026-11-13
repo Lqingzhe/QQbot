@@ -2,13 +2,13 @@ package chatcontextdb
 
 import (
 	"context"
-	"qqbot/internal/model"
+	"qqbot/internal/dao"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 )
 
-func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (info *ContextInfo, exist bool, err error) {
+func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (info *ContextInfo, exist bool, err error) {
 	DBContext := dbContext.GetClient().PgVector
 	result := DBContext.Client.WithContext(ctx).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).First(i.GotInfo)
 	if err = newerror.IsPostgresqlError(result); err != nil {
@@ -19,7 +19,7 @@ func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 	}
 	return i, true, nil
 }
-func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (err error) {
+func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().PgVector
 	result := DBContext.Client.WithContext(ctx).Create(i.ChatCacheModel)
 	if err = newerror.IsPostgresqlError(result); err != nil {
@@ -27,7 +27,7 @@ func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextIn
 	}
 	return nil
 }
-func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (err error) {
+func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().PgVector
 	result := DBContext.Client.WithContext(ctx).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).Delete(&i.ChatCacheModel)
 	if err = newerror.IsPostgresqlError(result); err != nil {
@@ -35,7 +35,7 @@ func (i *ContextInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContex
 	}
 	return nil
 }
-func (i *ContextInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[model.DBContext]) (exist bool, err error) {
+func (i *ContextInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (exist bool, err error) {
 	DBContext := dbContext.GetClient().PgVector
 	result := DBContext.Client.WithContext(ctx).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).Updates(i.ChatCacheModel)
 	if result.Error == nil && result.RowsAffected == 0 {

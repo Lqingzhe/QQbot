@@ -9,20 +9,24 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-func NewDBContext(config *model.Config) (*model.DBContext, error) {
-
+func NewDBContext(config *model.Config) (*DBContext, error) {
+	redis,err:=initRedis(config)
+	if err != nil {
+		return nil, err
+	}
 	pgvector, err := initPgVector(config)
 	if err != nil {
 		return nil, err
 	}
-	return &model.DBContext{
+	return &DBContext{
 		PgVector: pgvector,
+		Redis:    redis,
 	}, nil
 }
 
-func initPgVector(config *model.Config) (*model.PgVectorContext, error) {
+func initPgVector(config *model.Config) (*PgVectorContext, error) {
 	pgConfig := config.Dao.PgConfig
-	newContext := &model.PgVectorContext{
+	newContext := &PgVectorContext{
 		Limit: pgConfig.MessageList,
 	}
 	url := "postgres://" + pgConfig.Username + ":" + pgConfig.Password + "@" + pgConfig.Host + ":" + pgConfig.Port + "/" + "vec_db?sslmode=disable"
@@ -39,4 +43,7 @@ func initPgVector(config *model.Config) (*model.PgVectorContext, error) {
 	}
 	newContext.Client = db
 	return newContext, nil
+}
+func initRedis(config *model.Config) (*RedisContext, error) {
+
 }
