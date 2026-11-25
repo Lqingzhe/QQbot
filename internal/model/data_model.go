@@ -15,16 +15,17 @@ type MemeryModel struct {
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 
-	SessionID  int64
-	UserID     int64
+	SessionID int64
+	IsPrivate bool //联合索引
+
 	Content    string
 	Vector     []float32
 	CatchTimes int64
 	//缺少置信度部分
 }
 
-func (_ *MemeryModel) Data() {
-
+func (_ *MemeryModel) TableName() string {
+	return "memery_models"
 }
 
 type MessageData struct {
@@ -38,7 +39,9 @@ type MessageData struct {
 	Content    string
 }
 
-func (_ *MessageData) Data() {}
+func (_ *MessageData) TableName() string {
+	return "message_datas"
+}
 
 type ChatCacheModel struct {
 	SessionID     int64
@@ -46,4 +49,8 @@ type ChatCacheModel struct {
 	Data          []byte
 	TokenCount    int64
 	LastMessageID int64
+}
+
+func (_ *ChatCacheModel) TableName() string {
+	return "chat_cache_models"
 }

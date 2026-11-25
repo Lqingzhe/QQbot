@@ -87,37 +87,59 @@ func main() {
 	newlog.SetIgnoreModel()
 
 	Config := config.GetConfig()
+	defer config.SetConfig(Config)
+
 	logger := newlog.InitLog("QQbot", Config.Global.DeviceID)
+
 	dbContext, err := dao.NewDBContext(Config)
 	if err != nil {
 		logger.LogInitFatal(err, "dbContext create fail")
+	} else {
+		logger.LogInitInfo("dbContext create success")
 	}
+
 	eventOperatorHub, scheduleTask, agentTool, err := plug.RegisterPlug(Config, dbContext, logger)
 	if err != nil {
 		logger.LogInitFatal(err, "plug register failed")
+	} else {
+		logger.LogInitInfo("plug register success")
 	}
+
 	chatLLM, err := chatllm.NewLLM(Config, logger, agentTool)
 	if err != nil {
 		logger.LogInitFatal(err, "chatLLM create fail")
+	} else {
+		logger.LogInitInfo("chatLLM create success")
 	}
+
 	embeddingModel, err := embedding.NewEmbeddingModel(Config)
 	if err != nil {
 		logger.LogInitFatal(err, "embedding create fail")
+	} else {
+		logger.LogInitInfo("embedding create success")
 	}
+
 	Agent := agent.NewAgent(chatLLM, embeddingModel)
 	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")
+	} else {
+		logger.LogInitInfo("handlemessage create success")
 	}
+
 	Service := service.NewService(Config, eventOperator, scheduleTask, Agent)
-	newlog.SetLabel("通过配置文件配置access_token字段")
+
 	Handler, err := handler.NewWebsocket("ws://"+Config.Handler.Websocket.Host+":"+Config.Handler.Websocket.Port+"?access_token="+Config.Handler.Websocket.Token, logger, Service)
 	if err != nil {
 		logger.LogInitFatal(err, "handler create fail")
+	} else {
+		logger.LogInitInfo("handler create success")
 	}
+
 	Service.Run(Config)
 	Handler.Run()
 
 	fmt.Scanln() //回车触发优雅退出
-	将配置文件写入持久化
+
+	config.SetConfig(Config)
 }

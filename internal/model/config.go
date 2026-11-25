@@ -1,5 +1,7 @@
 package model
 
+import "time"
+
 type Config struct {
 	Global        GlobalConfig
 	Api           ApiConfig
@@ -14,10 +16,11 @@ type Responser struct {
 	IsPrivate bool
 }
 type ServiceConfig struct {
-	SelfQQ          int64
-	ChannelLength   int64
-	TimeoutSec      int64
-	ReplyMessageHub ReplyMessageHub
+	SelfQQ               int64
+	ChannelLength        int64
+	TimeoutSec           int64
+	ReplyMessageHub      ReplyMessageHub
+	DBChoseVectorSimilar float32
 }
 type ReplyMessageHub struct {
 	Poke []string
@@ -38,7 +41,8 @@ type GlobalConfig struct {
 	DeviceID int
 }
 type DBConfig struct {
-	PgConfig PgVectorConfig
+	PgConfig    PgVectorConfig
+	RedisConfig RedisConfig
 }
 type PgVectorConfig struct {
 	Username    string
@@ -46,6 +50,12 @@ type PgVectorConfig struct {
 	Host        string
 	Port        string
 	MessageList int64
+}
+type RedisConfig struct {
+	Host      string
+	Port      string
+	Password  string
+	CacheTime time.Duration
 }
 
 type AgentConfig struct {
