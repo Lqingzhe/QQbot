@@ -86,13 +86,10 @@ func NewMemeryInfo() *MemeryInfo {
 func (i *MemeryInfo) MakeData(sessionID int64, IsPrivate bool, Content string, Vector []float32, CatchTimes int64) *model.MemeryModel {
 	newModel := &model.MemeryModel{
 		Content:    Content,
+		SessionID:  sessionID,
+		IsPrivate:  IsPrivate,
 		Vector:     Vector,
 		CatchTimes: CatchTimes,
-	}
-	if IsPrivate {
-		newModel.UserID = sessionID
-	} else {
-		newModel.SessionID = sessionID
 	}
 	return newModel
 }
@@ -103,12 +100,9 @@ func (i *MemeryInfo) SetInfo(data []*model.MemeryModel) *MemeryInfo {
 
 func (i *MemeryInfo) GetInfo(sessionID int64, IsPrivate bool, Vector []float32) *MemeryInfo {
 	newModel := &model.MemeryModel{
-		Vector: Vector,
-	}
-	if IsPrivate {
-		newModel.UserID = sessionID
-	} else {
-		newModel.SessionID = sessionID
+		SessionID: sessionID,
+		IsPrivate: IsPrivate,
+		Vector:    Vector,
 	}
 	i.Data = []*model.MemeryModel{newModel}
 	i.IsGetPrivate = IsPrivate
@@ -124,36 +118,36 @@ func (i *MemeryInfo) Get(ctx context.Context, dbContext *dao.DBContext) (gotInfo
 		return nil, false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
-	DB := dbContext.GetClient().PgVector
-	Data := i.Data[0]
-	middle := DB.Client.WithContext(ctx)
-	if Data.UserID != 0 {
-		middle = middle.Where("user_id=?", Data.UserID)
-	} else if Data.SessionID == 0 {
-		middle = middle.Where("session_id=?", Data.SessionID)
-	} else {
-		return nil, false, newerror.MakeError(newerror.CodeInternalError, errors.New("UserID And SessionID Is Empty"), newerror.LevelError).
-			SetHttpError(http.StatusInternalServerError, "Internal Error")
-	}
-	result := middle.Where("vector <=> ?::vector < ?",Data.Vector, DB.VectorSimilarLimit).
-	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
-		return nil, false, err2
-	}
 	return i.GetDB(ctx, dbContext)
 }
 func (i *MemeryInfo) Set(ctx context.Context, dbContext *dao.DBContext) (err error) {
 	defer func() {
 		err = newerror.TranslateError(err).AddErrorTrace("Memery:Set")
 	}()
+	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
+		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+			SetHttpError(http.StatusInternalServerError, "Internal Error")
+	}
 	return i.SetDB(ctx, dbContext)
 }
 
-// func (i *MemeryInfo)Delete(ctx context.Context,dbContext *dao.DBContext)(err error){
-//
-// }
+func (i *MemeryInfo) Delete(ctx context.Context, dbContext *dao.DBContext) (err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("Memery:Delete")
+	}()
+	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
+		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+			SetHttpError(http.StatusInternalServerError, "Internal Error")
+	}
+	return i.DeleteDB(ctx, dbContext)
+}
 func (i *MemeryInfo) Update(ctx context.Context, dbContext *dao.DBContext) (exist bool, err error) {
 	defer func() {
 		err = newerror.TranslateError(err).AddErrorTrace("Memery:Update")
 	}()
+	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
+		return false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+			SetHttpError(http.StatusInternalServerError, "Internal Error")
+	}
 	return i.UpdateDB(ctx, dbContext)
 }

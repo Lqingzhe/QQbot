@@ -1,16 +1,19 @@
 package dao
 
 import (
+	"context"
 	"fmt"
 	"qqbot/internal/model"
+	"time"
 
+	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
 func NewDBContext(config *model.Config) (*DBContext, error) {
-	redis,err:=initRedis(config)
+	redis, err := initRedis(config)
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +30,8 @@ func NewDBContext(config *model.Config) (*DBContext, error) {
 func initPgVector(config *model.Config) (*PgVectorContext, error) {
 	pgConfig := config.Dao.PgConfig
 	newContext := &PgVectorContext{
-		Limit: pgConfig.MessageList,
+		CreateInBatchesLimit: pgConfig.MessageList,
+		VectorSimilarLimit:   config.Service.DBChoseVectorSimilar,
 	}
 	url := "postgres://" + pgConfig.Username + ":" + pgConfig.Password + "@" + pgConfig.Host + ":" + pgConfig.Port + "/" + "vec_db?sslmode=disable"
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
@@ -45,5 +49,22 @@ func initPgVector(config *model.Config) (*PgVectorContext, error) {
 	return newContext, nil
 }
 func initRedis(config *model.Config) (*RedisContext, error) {
-
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	redisConfig := config.Dao.RedisConfig
+	newContext := &RedisContext{
+		CacheTime: redisConfig.CacheTime,
+	}
+	url := "redis://" + redisConfig.Host + ":" + redisConfig.Port
+	clinet:=redis.NewClient(&redis.Options{
+		Addr:     url,
+		Password: redisConfig.Password,
+		DB:       0,
+	})
+	err := clinet.Ping(ctx).Err()
+	if err != nil {
+		return nil, fmt.Errorf("Redis Connect Error: %w", err)
+	}
+	newContext.Client = clinet
+	return newContext, nil
 }
