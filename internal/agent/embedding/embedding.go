@@ -16,10 +16,12 @@ type EmbeddingModel struct {
 func NewEmbeddingModel(config *model.Config) (*EmbeddingModel, error) {
 	embeddingConfig := config.Agent.Embedding
 	embedder, err := openai.NewEmbeddingClient(context.Background(), &openai.EmbeddingConfig{
-		BaseURL:    embeddingConfig.URL,
-		Model:      embeddingConfig.ModelName,
-		APIKey:     embeddingConfig.APIKey,
-		HTTPClient: http.DefaultClient,
+		BaseURL: embeddingConfig.URL,
+		Model:   embeddingConfig.ModelName,
+		APIKey:  embeddingConfig.APIKey,
+		HTTPClient: &http.Client{
+			Timeout: embeddingConfig.HttpTimeout,
+		},
 	})
 	if err != nil {
 		return nil, err

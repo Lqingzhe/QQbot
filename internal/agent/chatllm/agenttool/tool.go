@@ -3,7 +3,7 @@ package agenttool
 import (
 	"errors"
 	"net/http"
-	"qqbot/internal/model"
+	"qqbot/internal/dao"
 	"sync"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
@@ -18,7 +18,7 @@ type Tool struct {
 	rwMu              sync.RWMutex
 }
 
-func NewTool(dbContext *model.DBContext, logger newlog.Logger) *Tool {
+func NewTool(dbContext *dao.DBContext, logger newlog.Logger) *Tool {
 	newTool := &Tool{
 		TimelinessToolHub: make(map[string]einotool.InvokableTool),
 		ReturnToolHub:     make(map[string]einotool.InvokableTool),
@@ -32,20 +32,22 @@ func (i *Tool) GetTool() ([]einotool.BaseTool, error) {
 	if i.ToolHub == nil {
 		i.rwMu.RUnlock()
 		i.rwMu.Lock()
-		i.ToolHub = make(map[string]bool, len(i.ReturnToolHub)+len(i.TimelinessToolHub))
-		for k := range i.ReturnToolHub {
-			if _, ok := i.ToolHub[k]; ok {
-				i.rwMu.Unlock()
-				return nil, newerror.MakeError(newerror.CodeResourceDuplicate, errors.New("ToolName 重复: "+k), newerror.LevelFatal)
+		if i.ToolHub == nil {
+			i.ToolHub = make(map[string]bool, len(i.ReturnToolHub)+len(i.TimelinessToolHub))
+			for k := range i.ReturnToolHub {
+				if _, ok := i.ToolHub[k]; ok {
+					i.rwMu.Unlock()
+					return nil, newerror.MakeError(newerror.CodeResourceDuplicate, errors.New("ToolName 重复: "+k), newerror.LevelFatal)
+				}
+				i.ToolHub[k] = true
 			}
-			i.ToolHub[k] = true
-		}
-		for k := range i.TimelinessToolHub {
-			if _, ok := i.ToolHub[k]; ok {
-				i.rwMu.Unlock()
-				return nil, newerror.MakeError(newerror.CodeResourceDuplicate, errors.New("ToolName 重复: "+k), newerror.LevelFatal)
+			for k := range i.TimelinessToolHub {
+				if _, ok := i.ToolHub[k]; ok {
+					i.rwMu.Unlock()
+					return nil, newerror.MakeError(newerror.CodeResourceDuplicate, errors.New("ToolName 重复: "+k), newerror.LevelFatal)
+				}
+				i.ToolHub[k] = false
 			}
-			i.ToolHub[k] = false
 		}
 		i.rwMu.Unlock()
 		i.rwMu.RLock()
@@ -116,7 +118,7 @@ func (i *Tool) RemoveTool(toolName string) error {
 	i.rwMu.Unlock()
 	return nil
 }
-func (i *Tool) IsRetuneTool(toolName string) bool {
+func (i *Tool) IsReturnTool(toolName string) bool {
 	i.rwMu.RLock()
 	b := i.ToolHub[toolName]
 	i.rwMu.RUnlock()
