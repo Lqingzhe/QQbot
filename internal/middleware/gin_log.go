@@ -15,7 +15,7 @@ import (
 func Log(rawLogger newlog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		beginTime := time.Now()
-		trace := uuid.NewV4().String()
+		trace := uuid.NewV7().String()
 		logger := rawLogger.AddTraceID(trace).AddIp(c.ClientIP()).AddOperation(c.FullPath())
 		c.Set("logger", logger)
 		c.Set("trace", trace)
