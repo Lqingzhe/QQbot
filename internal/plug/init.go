@@ -2,6 +2,7 @@ package plug
 
 import (
 	"qqbot/internal/agent/chatllm/agenttool"
+	"qqbot/internal/dao"
 	"qqbot/internal/model"
 	"qqbot/internal/plug/agenttoolplug"
 	"qqbot/internal/plug/eventplug"
@@ -12,7 +13,7 @@ import (
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 )
 
-func RegisterPlug(config *model.Config, dbContext *model.DBContext, logger newlog.Logger) (*handlemessage.OperateHub, *service.TaskHub, *agenttool.Tool, error) {
+func RegisterPlug(config *model.Config, dbContext *dao.DBContext, logger newlog.Logger) (*handlemessage.OperateHub, *service.TaskHub, *agenttool.Tool, error) {
 	eventOperator := eventplug.RegisterEventPlug(config)
 	scheduleTaskHub := scheduletaskplug.RegisterScheduleTask()
 	tool, err := agenttoolplug.RegisterAgentToolPlug(dbContext, logger)

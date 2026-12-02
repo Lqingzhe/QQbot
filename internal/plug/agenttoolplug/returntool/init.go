@@ -1,4 +1,4 @@
-package retunetool
+package returntool
 
 import "qqbot/internal/agent/chatllm/agenttool"
 
