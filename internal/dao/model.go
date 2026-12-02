@@ -20,6 +20,7 @@ type PgVectorContext struct {
 	Client               *gorm.DB
 	CreateInBatchesLimit int64
 	VectorSimilarLimit   float32 //限制0-1，越小表示范围越精准
+	MemoryLimit          int64
 }
 type RedisContext struct {
 	Client    *redis.Client

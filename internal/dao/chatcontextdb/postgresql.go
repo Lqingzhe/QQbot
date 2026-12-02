@@ -3,6 +3,7 @@ package chatcontextdb
 import (
 	"context"
 	"qqbot/internal/dao"
+	"qqbot/internal/model"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
 	newerror "github.com/Lqingzhe/go-common-tool/error"
@@ -10,18 +11,20 @@ import (
 
 func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (info *ContextInfo, exist bool, err error) {
 	DBContext := dbContext.GetClient().PgVector
-	result := DBContext.Client.WithContext(ctx).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).First(i.GotInfo)
+	data := new(model.ChatCacheModel)
+	result := DBContext.Client.WithContext(ctx).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).First(data)
 	if err = newerror.IsPostgresqlError(result); err != nil {
 		return nil, false, err
 	}
 	if i.GotInfo == nil {
 		return nil, false, nil
 	}
+	i.GotInfo = data
 	return i, true, nil
 }
 func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().PgVector
-	result := DBContext.Client.WithContext(ctx).Create(i.ChatCacheModel)
+	result := DBContext.Client.WithContext(ctx).Create(&i.ChatCacheModel)
 	if err = newerror.IsPostgresqlError(result); err != nil {
 		return err
 	}

@@ -17,18 +17,22 @@ type ContextInfo struct {
 func NewContextInfo() *ContextInfo {
 	return &ContextInfo{}
 }
-func (i *ContextInfo) SetGroupData(groupID int64, LastMessageID int64, data []byte) *ContextInfo {
+func (i *ContextInfo) SetGroupData(groupID int64, data []byte) *ContextInfo {
 	i.SessionID = groupID
 	i.IsPrivate = false
-	i.LastMessageID = LastMessageID
+	//i.LastMessageID = LastMessageID
 	i.Data = data
 	return i
 }
-func (i *ContextInfo) SetPrivateData(userID int64, LastMessageID int64, data []byte) *ContextInfo {
+func (i *ContextInfo) SetPrivateData(userID int64, data []byte) *ContextInfo {
 	i.SessionID = userID
 	i.IsPrivate = true
-	i.LastMessageID = LastMessageID
+	//i.LastMessageID = LastMessageID
 	i.Data = data
+	return i
+}
+func (i *ContextInfo) SetData(data model.ChatCacheModel) *ContextInfo {
+	i.ChatCacheModel = data
 	return i
 }
 func (i *ContextInfo) GetGroupData(groupID int64) *ContextInfo {
@@ -46,6 +50,9 @@ func (i *ContextInfo) Get(ctx context.Context, dbContext *dao.DBContext) (info *
 	defer func() {
 		err = newerror.TranslateError(err).AddErrorTrace("ChatContextCache:Get")
 	}()
+	if i.GotInfo == nil {
+		i.GotInfo = &model.ChatCacheModel{}
+	}
 	exist, err = commondao.GetWithoutCache(ctx, dbContext, i)
 	return i, exist, err
 }

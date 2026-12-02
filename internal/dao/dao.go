@@ -21,17 +21,30 @@ func NewDBContext(config *model.Config) (*DBContext, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &DBContext{
+	dbContext := &DBContext{
 		PgVector: pgvector,
 		Redis:    redis,
-	}, nil
+	}
+	err = AutoMigrate(dbContext)
+	if err != nil {
+		return nil, err
+	}
+	return dbContext, nil
+}
+func AutoMigrate(dbContext *DBContext) error {
+	err := dbContext.PgVector.Client.AutoMigrate(&model.MemoryModel{}, &model.MessageData{}, &model.ChatCacheModel{})
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func initPgVector(config *model.Config) (*PgVectorContext, error) {
 	pgConfig := config.Dao.PgConfig
 	newContext := &PgVectorContext{
-		CreateInBatchesLimit: pgConfig.MessageList,
+		CreateInBatchesLimit: pgConfig.MessageCreateList,
 		VectorSimilarLimit:   config.Service.DBChoseVectorSimilar,
+		MemoryLimit:          config.Dao.PgConfig.MemoryLimit,
 	}
 	url := "postgres://" + pgConfig.Username + ":" + pgConfig.Password + "@" + pgConfig.Host + ":" + pgConfig.Port + "/" + "vec_db?sslmode=disable"
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
@@ -55,16 +68,18 @@ func initRedis(config *model.Config) (*RedisContext, error) {
 	newContext := &RedisContext{
 		CacheTime: redisConfig.CacheTime,
 	}
-	url := "redis://" + redisConfig.Host + ":" + redisConfig.Port
-	clinet:=redis.NewClient(&redis.Options{
+	//url := "redis://" + redisConfig.Host + ":" + redisConfig.Port
+	url := redisConfig.Host + ":" + redisConfig.Port
+	client := redis.NewClient(&redis.Options{
 		Addr:     url,
 		Password: redisConfig.Password,
 		DB:       0,
 	})
-	err := clinet.Ping(ctx).Err()
+	err := client.Ping(ctx).Err()
 	if err != nil {
 		return nil, fmt.Errorf("Redis Connect Error: %w", err)
 	}
-	newContext.Client = clinet
+	newContext.Client = client
+	newContext.Script = InitRedisScript()
 	return newContext, nil
 }
