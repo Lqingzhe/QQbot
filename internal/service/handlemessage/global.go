@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"qqbot/internal/agent"
+	"qqbot/internal/dao"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
@@ -18,11 +19,11 @@ import (
 type Operate func(context.Context, chan model.WebsocketMessage, *model.Event) error
 
 type GroupList struct {
-	List map[int64]struct{}
+	List map[int64]chan *model.Event
 	rwMu sync.RWMutex
 }
 type PrivateList struct {
-	List map[int64]struct{}
+	List map[int64]chan *model.Event
 	rwMu sync.RWMutex
 }
 type OperateHub struct {
@@ -41,18 +42,18 @@ func NewEventOperateHub(config *model.Config) *OperateHub {
 		sumHub:       make(map[string]Operate),
 		immutableKey: make(map[string]struct{}),
 		groupList: &GroupList{
-			List: make(map[int64]struct{}),
+			List: make(map[int64]chan *model.Event),
 		},
 		privateList: &PrivateList{
-			List: make(map[int64]struct{}),
+			List: make(map[int64]chan *model.Event),
 		},
 		config: config,
 	}
 	for _, QQID := range config.ResponserList {
 		if QQID.IsPrivate {
-			newHub.privateList.List[QQID.QQid] = struct{}{}
+			newHub.privateList.List[QQID.QQid] = make(chan *model.Event, config.Service.ChannelLength)
 		} else {
-			newHub.groupList.List[QQID.QQid] = struct{}{}
+			newHub.groupList.List[QQID.QQid] = make(chan *model.Event, config.Service.ChannelLength)
 		}
 	}
 	return newHub
@@ -68,6 +69,38 @@ func (o *OperateHub) IsInPrivate(qqID int64) bool {
 	defer o.privateList.rwMu.RUnlock()
 	_, ok := o.privateList.List[qqID]
 	return ok
+}
+func (o *OperateHub) getPrivateMessageCh(qqID int64) (chan *model.Event, bool) {
+	o.privateList.rwMu.RLock()
+	defer o.privateList.rwMu.RUnlock()
+	ch, ok := o.privateList.List[qqID]
+	return ch, ok
+}
+func (o *OperateHub) getGroupMessageCh(griupID int64) (chan *model.Event, bool) {
+	o.groupList.rwMu.RLock()
+	defer o.groupList.rwMu.RUnlock()
+	ch, ok := o.groupList.List[griupID]
+	return ch, ok
+}
+func (o *OperateHub) DeletePrivate(qqID int64) {
+	o.privateList.rwMu.Lock()
+	defer o.privateList.rwMu.Unlock()
+	result, ok := o.privateList.List[qqID]
+	if !ok {
+		return
+	}
+	close(result)
+	delete(o.privateList.List, qqID)
+}
+func (o *OperateHub) DeleteGroup(groupID int64) {
+	o.groupList.rwMu.Lock()
+	defer o.groupList.rwMu.Unlock()
+	result, ok := o.groupList.List[groupID]
+	if !ok {
+		return
+	}
+	close(result)
+	delete(o.groupList.List, groupID)
 }
 func (o *OperateHub) GetSelfQQ() int64 {
 	return o.config.Service.SelfQQ
@@ -96,11 +129,11 @@ func (o *OperateHub) registerBasicOp(key string, op Operate) {
 
 type Operator struct {
 	operateHub *OperateHub
-	dbContext  *model.DBContext
+	dbContext  *dao.DBContext
 	agent      *agent.Agent
 }
 
-func NewEventOperator(OperateHub *OperateHub, dbContext *model.DBContext, Agent *agent.Agent) (*Operator, error) {
+func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, Agent *agent.Agent) (*Operator, error) {
 	newOperator := &Operator{
 		operateHub: OperateHub,
 		dbContext:  dbContext,
@@ -178,6 +211,16 @@ func (o *Operator) registerOfficialOP() {
 			//GroupRequest
 			o.operateHub.registerBasicOp(until.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Add.String()), GroupApplyReq(o))
 			o.operateHub.registerBasicOp(until.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Invite.String()), GroupInviteReq(o))
+		}
+	}
+	{
+		//meta
+		{
+
+		}
+		{
+			//heartbeat
+			o.operateHub.registerBasicOp(until.GetRoutKet(model.MetaEventPos.String(), model.HeartBeatME.String()), HeartBeat(o))
 		}
 	}
 }

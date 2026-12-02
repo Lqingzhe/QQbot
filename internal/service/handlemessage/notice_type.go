@@ -37,49 +37,58 @@ func Poke(operator *Operator) Operate {
 func ClientStatus(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 
 func FriendRecall(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 func GroupRecall(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 
 func GroupBan(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 func GroupListBan(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 
 func GroupIncrease(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 func GroupKickMe(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 
 func GroupSetAdmin(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }
 func GroupUnsetAdmin(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
 
+		return nil
 	}
 }

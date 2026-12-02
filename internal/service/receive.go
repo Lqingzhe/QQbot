@@ -34,6 +34,11 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(s.config.Service.TimeoutSec)*time.Second)
 	ctx = context.WithValue(ctx, "trace_id", traceID)
 	event := &oneBotResp.Event
+
+	if event.Sender.UserID == 410082155 {
+		newlog.LogGreenf("%v", true, event)
+	}
+
 	defer cancel()
 	switch oneBotResp.PostType {
 	case model.MessagePos:
