@@ -3,6 +3,7 @@ package model
 import (
 	"time"
 
+	"github.com/pgvector/pgvector-go"
 	"gorm.io/gorm"
 )
 
@@ -10,33 +11,37 @@ type WebsocketMessage struct {
 	MessageType int
 	Message     []byte
 }
-type MemeryModel struct {
+type MemoryModel struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 
-	SessionID int64
-	IsPrivate bool //联合索引
+	SessionID int64 `gorm:"index:session_id;column:session_id"`
+	IsPrivate bool  `gorm:"index:session_id;column:is_private"`
 
-	Content    string
-	Vector     []float32
-	CatchTimes int64
-	//缺少置信度部分
+	MemoryID         int64           `gorm:"column:memory_id"`
+	Content          string          `gorm:"type:text;column:content"`
+	Vector           pgvector.Vector `gorm:"type:vector(768)"`
+	CatchTimes       int64           `gorm:"column:catch_times"`
+	TypeBaseWeight   float32         `gorm:"type:float;column:type_base_weight"`
+	Type             string          `gorm:"-"`
+	VectorSimilarity float32         `gorm:"column:vector_similarity;->"`
 }
 
-func (_ *MemeryModel) TableName() string {
-	return "memery_models"
+func (_ *MemoryModel) TableName() string {
+	return "memory_models"
 }
 
 type MessageData struct {
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	DeletedAt  gorm.DeletedAt `gorm:"index"`
-	SessionID  int64
-	MessageID  int64
-	IsPrivate  bool
-	SendUserID int64
-	Content    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
+
+	SessionID  int64  `gorm:"index:session_id;column:session_id"`
+	MessageID  int64  `gorm:"column:message_id"`
+	IsPrivate  bool   `gorm:"index:session_id;column:is_private"`
+	SendUserID int64  `gorm:"column:send_user_id"`
+	Content    string `gorm:"type:text;column:content"`
 }
 
 func (_ *MessageData) TableName() string {
@@ -44,11 +49,15 @@ func (_ *MessageData) TableName() string {
 }
 
 type ChatCacheModel struct {
-	SessionID     int64
-	IsPrivate     bool
-	Data          []byte
-	TokenCount    int64
-	LastMessageID int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	DeletedAt gorm.DeletedAt `gorm:"index"`
+
+	SessionID  int64  `gorm:"index:session_id;column:session_id"`
+	IsPrivate  bool   `gorm:"index:session_id;column:is_private;"`
+	Data       []byte `gorm:"type:bytes;serializer:gob;column:data"`
+	TokenCount int64  `gorm:"column:token_count"`
+	//LastMessageID int64
 }
 
 func (_ *ChatCacheModel) TableName() string {

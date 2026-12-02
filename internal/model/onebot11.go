@@ -21,8 +21,8 @@ package model
 //		Message json.RawMessage `json:"message,omitempty"` // 消息内容（关键：用 RawMessage）
 //	}
 type OneBotResp struct {
-	Echo   string `json:"echo"`
-	Status string `json:"status"`
+	Echo   string `json:"echo;omitempty"`
+	Status string `json:"status;omitempty"`
 	Event
 }
 

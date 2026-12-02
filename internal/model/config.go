@@ -3,77 +3,95 @@ package model
 import "time"
 
 type Config struct {
-	Global        GlobalConfig
-	Api           ApiConfig
-	Handler       HandlerConfig
-	Service       ServiceConfig
-	Dao           DBConfig
-	Agent         AgentConfig
-	ResponserList []Responser
+	Global        GlobalConfig  `yaml:"global"`
+	Api           ApiConfig     `yaml:"api"`
+	Handler       HandlerConfig `yaml:"handler"`
+	Service       ServiceConfig `yaml:"service"`
+	Dao           DBConfig      `yaml:"dao"`
+	Agent         AgentConfig   `yaml:"agent"`
+	ResponserList []Responser   `yaml:"responserList"`
 }
-type Responser struct {
-	QQid      int64
-	IsPrivate bool
+
+type GlobalConfig struct {
+	DeviceID int `yaml:"deviceID"`
 }
-type ServiceConfig struct {
-	SelfQQ               int64
-	ChannelLength        int64
-	TimeoutSec           int64
-	ReplyMessageHub      ReplyMessageHub
-	DBChoseVectorSimilar float32
+
+type ApiConfig struct {
+	ListenerPost int64 `yaml:"listenerPost"`
 }
-type ReplyMessageHub struct {
-	Poke []string
-}
+
 type HandlerConfig struct {
-	ChannelLength int64
-	Websocket     WebsocketConfig
+	ChannelLength int64           `yaml:"channelLength"`
+	Websocket     WebsocketConfig `yaml:"websocket"`
 }
 type WebsocketConfig struct {
-	Host  string
-	Port  string
-	Token string
+	Host  string `yaml:"host"`
+	Port  string `yaml:"port"`
+	Token string `yaml:"token"`
 }
-type ApiConfig struct {
-	ListenerPost int64
+
+type ServiceConfig struct {
+	SelfQQ               int64           `yaml:"selfQQ"`
+	ChannelLength        int64           `yaml:"channelLength"`
+	TimeoutSec           int64           `yaml:"timeoutSec"`
+	ReplyMessageHub      ReplyMessageHub `yaml:"replyMessageHub"`
+	DBChoseVectorSimilar float32         `yaml:"dbChoseVectorSimilar"`
 }
-type GlobalConfig struct {
-	DeviceID int
+type ReplyMessageHub struct {
+	Poke []string `yaml:"poke"`
 }
+
 type DBConfig struct {
-	PgConfig    PgVectorConfig
-	RedisConfig RedisConfig
+	PgConfig    PgVectorConfig `yaml:"pgConfig"`
+	RedisConfig RedisConfig    `yaml:"redisConfig"`
 }
 type PgVectorConfig struct {
-	Username    string
-	Password    string
-	Host        string
-	Port        string
-	MessageList int64
+	Username          string `yaml:"username"`
+	Password          string `yaml:"password"`
+	Host              string `yaml:"host"`
+	Port              string `yaml:"port"`
+	MessageCreateList int64  `yaml:"messageCreateList"`
+	MemoryLimit       int64  `yaml:"memoryLimit"`
 }
 type RedisConfig struct {
-	Host      string
-	Port      string
-	Password  string
-	CacheTime time.Duration
+	Host      string        `yaml:"host"`
+	Port      string        `yaml:"port"`
+	Password  string        `yaml:"password"`
+	CacheTime time.Duration `yaml:"cacheTime"`
 }
 
 type AgentConfig struct {
-	ChatLLM   ChatLLMConfig
-	Embedding EmbeddingConfig
+	ChatLLM   ChatLLMConfig   `yaml:"chatLLM"`
+	Embedding EmbeddingConfig `yaml:"embedding"`
+	Memory    MemoryConfig    `yaml:"memory"`
 }
 type ChatLLMConfig struct {
-	URL            string
-	APIKey         string
-	ModelName      string
-	SpareURL       string
-	SpareAPIKey    string
-	SpareModelName string
-	MaxThinkStep   int
-	Promote        string
+	URL             string `yaml:"url"`
+	APIKey          string `yaml:"apiKey"`
+	ModelName       string `yaml:"modelName"`
+	SpareURL        string `yaml:"spareURL"`
+	SpareAPIKey     string `yaml:"spareAPIKey"`
+	SpareModelName  string `yaml:"spareModelName"`
+	MaxThinkStep    int64  `yaml:"maxThinkStep"`
+	Prompt          string `yaml:"prompt"`
+	MaxTokenLimit   int64  `yaml:"maxTokenLimit"`
+	MaxMessageCount int64  `yaml:"maxMessageCount"`
 }
 type EmbeddingConfig struct {
-	URL       string
-	APIKey    string
-	ModelName string
+	URL         string        `yaml:"url"`
+	APIKey      string        `yaml:"apiKey"`
+	ModelName   string        `yaml:"modelName"`
+	HttpTimeout time.Duration `yaml:"httpTimeout"`
+}
+type MemoryConfig struct {
+	CompressPrompt string `yaml:"compressPrompt"`
+	DistillPrompt  string `yaml:"distillPrompt"`
+	//MaxThinkStep        int64
+	DeadlingChooseScore float64 `yaml:"deadlingChooseScore"`
+	TimeoutScore        float64 `yaml:"timeoutScore"`
+}
+
+type Responser struct {
+	QQid      int64 `yaml:"qqid"`
+	IsPrivate bool  `yaml:"isPrivate"`
 }
