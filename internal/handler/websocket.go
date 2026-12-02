@@ -2,8 +2,8 @@ package handler
 
 import (
 	"context"
-	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
 	"qqbot/internal/service"
@@ -11,6 +11,7 @@ import (
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
+	"github.com/bytedance/sonic"
 	"github.com/gorilla/websocket"
 )
 
@@ -41,7 +42,7 @@ func NewWebsocket(URL string, logger newlog.Logger, Service *service.Service) (n
 		conn:    conn,
 		SendCh:  ch,
 		service: Service,
-		Uuid:    uuid.NewV4(),
+		Uuid:    uuid.NewV7(),
 	}, nil
 }
 
@@ -59,13 +60,25 @@ func (h *Websocket) Close() error {
 }
 func (h *Websocket) Run() {
 	if h.conn == nil {
-		newlog.SetLabel(newlog.LackLog)
+		h.logger.AddOperation("handler websocket").
+			AddError(errors.New("connect is nil"), newerror.CodeInternalError).
+			AddLevel(newerror.LevelError).
+			Log()
+		return
 	}
 	if h.service == nil {
-		newlog.SetLabel(newlog.LackLog)
+		h.logger.AddOperation("handler websocket").
+			AddError(errors.New("service is nil"), newerror.CodeInternalError).
+			AddLevel(newerror.LevelError).
+			Log()
+		return
 	}
 	if h.SendCh == nil {
-		newlog.SetLabel(newlog.LackLog)
+		h.logger.AddOperation("handler websocket").
+			AddError(errors.New("sendCh is nil"), newerror.CodeInternalError).
+			AddLevel(newerror.LevelError).
+			Log()
+		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	h.cancel = cancel
@@ -88,14 +101,20 @@ func (h *Websocket) Run() {
 			case <-ctx.Done():
 				return
 			case err = <-errCh:
-				newlog.SetLabel(newlog.LackLog)
+				err2 := newerror.TranslateError(err)
+				h.logger.AddOperation("handler websocket").
+					AddLevel(err2.LogLevel).
+					AddError(err2, err2.StatusCode).
+					Log()
 			}
 		}
 	}()
 	go h.Write(ctx, errCh)
 	go h.Read(ctx, errCh)
+	fmt.Scanln()
 }
 func (h *Websocket) Write(ctx context.Context, errCh chan error) {
+	defer h.logger.AddOperation("handler websocket write exit").AddLevel(newerror.LevelInfo).Log()
 	for {
 		select {
 		case <-ctx.Done():
@@ -103,13 +122,14 @@ func (h *Websocket) Write(ctx context.Context, errCh chan error) {
 		case msg := <-h.SendCh:
 			err := h.conn.WriteMessage(msg.MessageType, msg.Message)
 			if err != nil {
-				errCh <- newerror.MakeError(newerror.CodeWebSocketWriteError, h.Close(), newerror.LevelError)
+				errCh <- newerror.MakeError(newerror.CodeWebSocketWriteError, err, newerror.LevelError)
 				return
 			}
 		}
 	}
 }
 func (h *Websocket) Read(ctx context.Context, errCh chan error) {
+	defer h.logger.AddOperation("handler websocket read exit").AddLevel(newerror.LevelInfo).Log()
 	for {
 		messageType, message, err := h.conn.ReadMessage()
 		if err != nil {
@@ -117,13 +137,14 @@ func (h *Websocket) Read(ctx context.Context, errCh chan error) {
 			case <-ctx.Done():
 				return
 			default:
-				errCh <- newerror.MakeError(newerror.CodeWebSocketReadError, h.Close(), newerror.LevelError)
+				errCh <- newerror.MakeError(newerror.CodeWebSocketReadError, err, newerror.LevelError)
+				h.Close()
 				return
 			}
 		}
 		var oneBotResp *model.OneBotResp
-		if err = json.Unmarshal(message, &oneBotResp); err != nil {
-			errCh <- newerror.MakeError(newerror.CodeInvalidJSON, err, newerror.LevelError)
+		if err = sonic.Unmarshal(message, &oneBotResp); err != nil {
+			errCh <- newerror.MakeError(newerror.CodeInvalidJSON, fmt.Errorf("%w: %s", err, message), newerror.LevelError)
 			continue
 		}
 		traceID := h.Uuid.String()
