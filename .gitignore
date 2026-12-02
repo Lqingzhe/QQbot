@@ -2,5 +2,6 @@
 .idea
 qbot.posf
 *.exe
-config.yaml
+*.yaml
+!docker-compose.yaml
 config.yml

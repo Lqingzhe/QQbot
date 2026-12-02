@@ -1,0 +1,73 @@
+# 全局配置
+global:
+  deviceID: 1
+
+# API配置
+api:
+  listenerPost: 8080
+
+# Handler配置
+handler:
+  channelLength: 100
+  websocket:
+    host: "127.0.0.1"
+    port: "8081"
+    token: "your-ws-token-here"
+
+# Service配置
+service:
+  selfQQ: 12345678
+  channelLength: 200
+  timeoutSec: 30
+  replyMessageHub:
+    poke:
+      - "别戳我"
+      - "干嘛"
+      - "？"
+  dbChoseVectorSimilar: 0.75
+
+# DAO数据库配置
+dao:
+  pgConfig:
+    username: "postgres"
+    password: "pg-password"
+    host: "127.0.0.1"
+    port: "5432"
+    messageCreateList: 1000
+    memoryLimit: 2048
+  redisConfig:
+    host: "127.0.0.1"
+    port: "6379"
+    password: "redis-password"
+    cacheTime: 5m
+
+# Agent大模型配置
+agent:
+  chatLLM:
+    url: "https://xxx/v1/chat/completions"
+    apiKey: "sk-xxxxxx"
+    modelName: "gpt-4o-mini"
+    spareURL: "https://xxx/v1/chat/completions"
+    spareAPIKey: "sk-xxxxxx"
+    spareModelName: "gpt-4o-mini"
+    maxThinkStep: 5
+    prompt: "你是一个助手"
+    maxTokenLimit: 2048
+    maxMessageCount: 20
+  embedding:
+    url: "https://xxx/v1/embeddings"
+    apiKey: "sk-xxxxxx"
+    modelName: "text-embedding-3-small"
+    httpTimeout: 10s
+  memory:
+    compressPrompt: "压缩下面对话历史"
+    distillPrompt: "提炼关键信息"
+    deadlingChooseScore: 0.6
+    timeoutScore: 0.3
+
+# 响应者列表
+responserList:
+  - qqid: 11111111
+    isPrivate: true
+  - qqid: 22222222
+    isPrivate: false

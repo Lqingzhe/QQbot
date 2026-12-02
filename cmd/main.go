@@ -2,17 +2,22 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"qqbot/internal/agent"
 	"qqbot/internal/agent/chatllm"
 	"qqbot/internal/agent/embedding"
+	"qqbot/internal/agent/memory"
 	"qqbot/internal/config"
 	"qqbot/internal/dao"
 	"qqbot/internal/handler"
 	"qqbot/internal/plug"
 	"qqbot/internal/service"
 	"qqbot/internal/service/handlemessage"
+	"time"
 
+	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
+	"github.com/bwmarrin/snowflake"
 )
 
 //	func main() {
@@ -84,12 +89,36 @@ import (
 //		fmt.Println("退出")
 //	}
 func main() {
-	newlog.SetIgnoreModel()
+	newlog.SetDebugModel()
 
-	Config := config.GetConfig()
-	defer config.SetConfig(Config)
+	Config, err := config.GetConfig("./config.yaml")
+	if err != nil {
+		log.Fatalln("Read Config Error: ", err.Error())
+	}
 
 	logger := newlog.InitLog("QQbot", Config.Global.DeviceID)
+
+	defer func() {
+		sleepTime := 3 * time.Second
+		for {
+			err2 := config.SetConfig(Config, "./config.yaml")
+			if err2 != nil {
+				logger.AddError(err2, newerror.CodeInternalError).AddOperation("Set Config").AddLevel(newerror.LevelError).Log()
+				time.Sleep(sleepTime)
+				if sleepTime < 5*time.Minute {
+					sleepTime += 10 * time.Second
+				}
+			}
+			break
+		}
+	}()
+
+	snowflakeNode, err := snowflake.NewNode(0)
+	if err != nil {
+		logger.LogInitFatal(err, "snowflakeNode create fail")
+	} else {
+		logger.LogInitInfo("snowflakeNode create success")
+	}
 
 	dbContext, err := dao.NewDBContext(Config)
 	if err != nil {
@@ -119,7 +148,14 @@ func main() {
 		logger.LogInitInfo("embedding create success")
 	}
 
-	Agent := agent.NewAgent(chatLLM, embeddingModel)
+	memoryManager, err := memory.NewMemoryManager(Config, logger, dbContext)
+	if err != nil {
+		logger.LogInitFatal(err, "memoryManager create fail")
+	} else {
+		logger.LogInitInfo("memoryManager create success")
+	}
+
+	Agent := agent.NewAgent(Config, logger, snowflakeNode, chatLLM, embeddingModel, memoryManager, dbContext)
 	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")
@@ -141,5 +177,4 @@ func main() {
 
 	fmt.Scanln() //回车触发优雅退出
 
-	config.SetConfig(Config)
 }
