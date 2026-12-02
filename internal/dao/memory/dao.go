@@ -83,13 +83,14 @@ type MemeryInfo struct {
 func NewMemeryInfo() *MemeryInfo {
 	return &MemeryInfo{}
 }
-func (i *MemeryInfo) MakeData(sessionID int64, IsPrivate bool, Content string, Vector []float32, CatchTimes int64) *model.MemeryModel {
+func (i *MemeryInfo) MakeData(sessionID int64, IsPrivate bool, Content string, Vector []float32, TypeBaseWeight float32, CatchTimes int64) *model.MemeryModel {
 	newModel := &model.MemeryModel{
-		Content:    Content,
-		SessionID:  sessionID,
-		IsPrivate:  IsPrivate,
-		Vector:     Vector,
-		CatchTimes: CatchTimes,
+		Content:        Content,
+		SessionID:      sessionID,
+		IsPrivate:      IsPrivate,
+		Vector:         Vector,
+		TypeBaseWeight: TypeBaseWeight,
+		CatchTimes:     CatchTimes,
 	}
 	return newModel
 }

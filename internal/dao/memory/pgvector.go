@@ -24,14 +24,15 @@ func (i *MemeryInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInt
 		return nil, false, newerror.MakeError(newerror.CodeInternalError, errors.New("UserID And SessionID Is Empty"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
-	result := middle.Where("vector <=> ?::vector < ?", Data.Vector, DB.VectorSimilarLimit).Clauses(clause.OrderBy{
+	result := middle.Select("*, 1 - (embedding <=> ? :: vector) AS vector_similarity", Data.Vector).
+		Where("vector <=> ?::vector < ?", Data.Vector, DB.VectorSimilarLimit).Clauses(clause.OrderBy{
 		Expression: clause.Expr{
 			SQL: "embedding <=> ?",
 			Vars: []any{
-				pgvector.NewVector(i.Data[0].Vector),
+				pgvector.NewVector(Data.Vector),
 			},
 		},
-	}).Find(&i.GotInfo)
+	}).Limit(int(DB.MemoryLimit)).Find(&i.GotInfo)
 	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
 		return nil, false, err2
 	}
