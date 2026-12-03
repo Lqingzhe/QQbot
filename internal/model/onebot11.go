@@ -21,8 +21,8 @@ package model
 //		Message json.RawMessage `json:"message,omitempty"` // 消息内容（关键：用 RawMessage）
 //	}
 type OneBotResp struct {
-	Echo   string `json:"echo;omitempty"`
-	Status string `json:"status;omitempty"`
+	Echo   string `json:"echo,omitempty"`
+	Status string `json:"status,omitempty"`
 	Event
 }
 
@@ -145,8 +145,8 @@ func (m MeteEventType) String() string {
 }
 
 const (
-	LifeCycleME MeteEventType = "life_cycle" // 生命周期
-	HeartBeatME MeteEventType = "heartbeat"  // 心跳
+	LifeCycleME MeteEventType = "lifecycle" // 生命周期
+	HeartBeatME MeteEventType = "heartbeat" // 心跳
 )
 
 type SubType string
