@@ -1,4 +1,4 @@
-package until
+package myutil
 
 import (
 	"qqbot/internal/model"

@@ -30,24 +30,24 @@ func Poke(operator *Operator) Operate {
 		}
 		fmt.Printf("get poke:\nisPrivate: %v\ngroupID:%d userID:%d\n\n", isPrivate, event.GroupID, event.UserID)
 		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
-		message := []*model.MessageSegment{until.MakeAtMessageSegment(event.UserID), until.MakeTextMessageSegment(" "), until.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
+		message := []*model.MessageSegment{myutil.MakeAtMessageSegment(event.UserID), myutil.MakeTextMessageSegment(" "), myutil.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
 		var data []byte
 		var err error
 		if isPrivate {
-			webMessage := until.MakePrivateMessage(event.UserID, message)
+			webMessage := myutil.MakePrivateMessage(event.UserID, message)
 			data, err = sonic.Marshal(webMessage)
 			if err != nil {
 				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
 			}
 		} else {
-			webMessage := until.MakeGroupMessage(event.GroupID, message)
+			webMessage := myutil.MakeGroupMessage(event.GroupID, message)
 			data, err = sonic.Marshal(webMessage)
 			if err != nil {
 				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
 			}
 		}
 		fmt.Println(string(data))
-		sendCh <- until.MakeTextWebsocketMessage(data)
+		sendCh <- myutil.MakeTextWebsocketMessage(data)
 		return nil
 	}
 }
