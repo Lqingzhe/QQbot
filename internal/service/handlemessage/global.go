@@ -207,7 +207,7 @@ func (o *Operator) Do(ctx context.Context, key string, Event *model.Event, sendC
 	}
 	go func() {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(context.Background(), time.Duration(o.config.Service.TimeoutSec)*time.Second)
+		ctx, cancel = context.WithTimeout(ctx, time.Duration(o.config.Service.TimeoutSec)*time.Second)
 		defer cancel()
 		now := time.Now()
 		err := op(ctx, sendCh, Event)
