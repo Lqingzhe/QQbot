@@ -32,13 +32,16 @@ type WebsocketConfig struct {
 
 type ServiceConfig struct {
 	SelfQQ               int64           `yaml:"selfQQ"`
+	ManagerQQ            int64           `yaml:"managerQQ"`
 	ChannelLength        int64           `yaml:"channelLength"`
 	TimeoutSec           int64           `yaml:"timeoutSec"`
 	ReplyMessageHub      ReplyMessageHub `yaml:"replyMessageHub"`
 	DBChoseVectorSimilar float32         `yaml:"dbChoseVectorSimilar"`
 }
 type ReplyMessageHub struct {
-	Poke []string `yaml:"poke"`
+	Poke         []string `yaml:"poke"`
+	HelloMessage string   `yaml:"helloMessage"`
+	ByeMessage   string   `yaml:"byeMessage"`
 }
 
 type DBConfig struct {
