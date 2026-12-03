@@ -79,10 +79,10 @@ func (o *OperateHub) getPrivateMessageCh(qqID int64) (chan<- messageConsume, boo
 	ch, ok := o.privateList.List[qqID]
 	return ch, ok
 }
-func (o *OperateHub) getGroupMessageCh(griupID int64) (chan<- messageConsume, bool) {
+func (o *OperateHub) getGroupMessageCh(groupID int64) (chan<- messageConsume, bool) {
 	o.groupList.rwMu.RLock()
 	defer o.groupList.rwMu.RUnlock()
-	ch, ok := o.groupList.List[griupID]
+	ch, ok := o.groupList.List[groupID]
 	return ch, ok
 }
 func (o *OperateHub) DeletePrivate(qqID int64) {
