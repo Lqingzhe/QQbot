@@ -55,11 +55,11 @@ func (m *MemoryManager) Compress(ctx context.Context, message []*schema.Message)
 			if err2 != nil {
 				return nil, newerror.MakeError(newerror.CodeThirdPartyError, err2, newerror.LevelError).SetHttpError(http.StatusInternalServerError, "LLM All Service Error")
 			}
-			return []*schema.Message{outMessage}, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error").WithContinueError()
+			return []*schema.Message{schema.UserMessage(outMessage.Content)}, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error").WithContinueError()
 		}
 		return nil, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error")
 	}
-	return []*schema.Message{outMessage}, nil
+	return []*schema.Message{schema.UserMessage(outMessage.Content)}, nil
 }
 
 func (m *MemoryManager) Distill(ctx context.Context, message []*schema.Message, retryNumber int) ([]*model.MemoryModel, error) {
@@ -76,7 +76,7 @@ func (m *MemoryManager) Distill(ctx context.Context, message []*schema.Message, 
 			}
 			finalErr = newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error").WithContinueError()
 		}
-		return nil,newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error")
+		return nil, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error")
 	}
 	data, err3 := m.outMessageToMemoryModel(outMessage)
 	if newerror.WhetherInterrupt(err3, &finalErr) {
