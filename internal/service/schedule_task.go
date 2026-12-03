@@ -5,25 +5,28 @@ import (
 	"errors"
 	"log"
 	"qqbot/internal/model"
+	until "qqbot/internal/tool"
 	"sync"
 	"time"
 
+	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
+	"github.com/bytedance/sonic"
 )
 
-type Task func(context.Context, chan model.WebsocketMessage)
+type Task func(context.Context, *model.Config, newlog.Logger, chan<- model.WebsocketMessage)
 type TaskHub struct {
 	taskInfo map[string]Task
 	ctxHub   map[string]context.CancelFunc
 	mutex    sync.Mutex
 }
 
-func (t *TaskHub) Do(sendCh chan model.WebsocketMessage) {
+func (t *TaskHub) Do(Config *model.Config, logger newlog.Logger, sendCh chan model.WebsocketMessage) {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
 	for taskName, task := range t.taskInfo {
 		ctx, cancel := context.WithCancel(context.Background())
-		go task(ctx, sendCh)
+		go task(ctx, Config, logger, sendCh)
 		t.ctxHub[taskName] = cancel
 	}
 }
@@ -33,18 +36,17 @@ func NewScheduleTaskHub() *TaskHub {
 		taskInfo: make(map[string]Task),
 		ctxHub:   make(map[string]context.CancelFunc),
 	}
-	newTaskHub.registerBasicScheduleTask("pingTest", func(ctx context.Context, sendCh chan model.WebsocketMessage) {
-		ticker := time.NewTicker(24 * time.Hour)
+	newTaskHub.registerBasicScheduleTask("pingTest", func(ctx context.Context, config *model.Config, logger newlog.Logger, sendCh chan<- model.WebsocketMessage) {
+		ticker := time.NewTicker(8 * time.Hour)
+		now := time.Now()
 		for {
 			select {
 			case <-ctx.Done():
-				log.Println("已退出pingTest")
+				logger.AddOperation("退出ping test").AddLatencyAndTime(now).AddLevel(newerror.LevelInfo).Log()
 				return
 			case <-ticker.C:
-				newlog.SetLabel("缺少发送消息的构建")
-				//sendCh<- model.Message{
-				//MessageType: websocket.TextMessage,
-				//}
+				data, _ := sonic.Marshal(until.MakePrivateMessage(config.Service.ManagerQQ, []*model.MessageSegment{until.MakeTextMessageSegment("ping")}))
+				sendCh <- until.MakeTextWebsocketMessage(data)
 			}
 		}
 	})
