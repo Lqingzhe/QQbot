@@ -82,7 +82,7 @@ func (m *MemoryManager) Distill(ctx context.Context, message []*schema.Message, 
 	data, err3 := m.outMessageToMemoryModel(outMessage)
 	if newerror.WhetherInterrupt(err3, &finalErr) {
 		if retryNumber > 0 {
-			data, err4 := m.Distill(ctx, newMessage, retryNumber-1)
+			data, err4 := m.Distill(ctx, message, retryNumber-1)
 			if newerror.WhetherInterrupt(err4, &finalErr) {
 				return nil, finalErr
 			}
