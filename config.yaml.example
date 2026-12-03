@@ -17,6 +17,7 @@ handler:
 # Service配置
 service:
   selfQQ: 12345678
+  managerQQ: 87654321
   channelLength: 200
   timeoutSec: 30
   replyMessageHub:
@@ -24,6 +25,8 @@ service:
       - "别戳我"
       - "干嘛"
       - "？"
+      helloMessage: "我睡醒啦，来找我玩吧"
+      byeMessage: "唔，好像有点困了，我先去小睡一会"
   dbChoseVectorSimilar: 0.75
 
 # DAO数据库配置
