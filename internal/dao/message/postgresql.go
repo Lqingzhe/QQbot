@@ -24,7 +24,7 @@ func (i *MessageInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 }
 func (i *MessageInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DB := dbContext.GetClient().PgVector
-	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Create(i.MessageData)
+	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Create(&i.MessageData)
 	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
 		return err2
 	}

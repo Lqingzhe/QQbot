@@ -63,7 +63,7 @@ func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 	i.GotInfo.TokenCount, _ = strconv.ParseInt(rawTokenCount, 10, 64)
 	i.GotInfo.SessionID = i.SessionID
 	i.GotInfo.IsPrivate = i.IsPrivate
-	return gotInfo, true, nil
+	return i, true, nil
 }
 func (i *ContextInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DBContext := dbContext.GetClient().Redis

@@ -1,6 +1,9 @@
 package until
 
-import "qqbot/internal/model"
+import (
+	"qqbot/internal/model"
+	"strconv"
+)
 
 func MakeAtMessageSegment(atQQID int64) *model.MessageSegment {
 	return &model.MessageSegment{
@@ -31,6 +34,14 @@ func MakeTextMessageSegment(message string) *model.MessageSegment {
 		Type: "text",
 		Data: map[string]any{
 			"text": message,
+		},
+	}
+}
+func MakeFaceMessageSegment(faceID int64) *model.MessageSegment {
+	return &model.MessageSegment{
+		Type: "face",
+		Data: map[string]any{
+			"id": strconv.FormatInt(faceID, 10),
 		},
 	}
 }

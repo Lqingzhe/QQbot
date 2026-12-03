@@ -291,6 +291,9 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 } //传入message，调用LLM生成消息
 
 func (i *Agent) cleanTimeMemory(ctx context.Context, data []*model.MemoryModel) {
+	if data == nil || len(data) == 0 {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second*10)
 	defer cancel()
 	traceID, ok := ctx.Value("trace_id").(string)
@@ -300,7 +303,6 @@ func (i *Agent) cleanTimeMemory(ctx context.Context, data []*model.MemoryModel) 
 			AddError(errors.New("trace_id not found in context"), newerror.CodeInternalError).
 			AddLevel(newerror.LevelError).
 			Log()
-		return
 	}
 	memoryDao := memorydao.NewMemoryInfo().SetInfo(data)
 	err := commondao.Delete(ctx, i.DBContext, memoryDao)

@@ -2,8 +2,8 @@ package api
 
 import (
 	"qqbot/internal/middleware"
-	newlog "qqbot/pkg/log"
 
+	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/gin-gonic/gin"
 )
 
