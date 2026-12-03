@@ -1,4 +1,4 @@
-package message
+package messagedao
 
 import (
 	"context"
@@ -18,23 +18,18 @@ type MessageInfo struct {
 func NewMessageInfo() *MessageInfo {
 	return &MessageInfo{}
 }
-func (i *MessageInfo) SetGroupMessage(groupID int64, messageID int64, sendUserID int64, content string) *MessageInfo {
-	i.SessionID = groupID
-	i.IsPrivate = false
-	i.MessageID = messageID
-	i.SendUserID = sendUserID
-	i.Content = content
-	return i
-}
-func (i *MessageInfo) SetPrivateMessage(sessionID int64, messageID int64, content string) *MessageInfo {
+func (i *MessageInfo) SetMessage(sessionID int64, messageID int64, isPrivate bool, content string, isNeedLLMConsumer bool) *MessageInfo {
 	i.SessionID = sessionID
-	i.IsPrivate = true
+	i.IsPrivate = isPrivate
+	i.IsNeedLLMConsumer = isNeedLLMConsumer
 	i.MessageID = messageID
 	i.SendUserID = sessionID
 	i.Content = content
 	return i
 }
-func (i *MessageInfo) GetWithCreateAt(timeLimit time.Time) *MessageInfo {
+func (i *MessageInfo) GetWithCreateAt(sessionID int64, isPrivate bool, timeLimit time.Time) *MessageInfo {
+	i.SessionID = sessionID
+	i.IsPrivate = isPrivate
 	i.CreatedAt = timeLimit
 	return i
 }
