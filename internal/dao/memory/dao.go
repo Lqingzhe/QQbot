@@ -118,7 +118,7 @@ func (i *MemoryInfo) Get(ctx context.Context, dbContext *dao.DBContext) (gotInfo
 		err = newerror.TranslateError(err).AddErrorTrace("Memory:Get")
 	}()
 	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
-		return nil, false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+		return nil, false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Data"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
 	if i.GotInfo == nil {
@@ -131,7 +131,7 @@ func (i *MemoryInfo) Set(ctx context.Context, dbContext *dao.DBContext) (err err
 		err = newerror.TranslateError(err).AddErrorTrace("Memory:Set")
 	}()
 	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
-		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Data"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
 	return i.SetDB(ctx, dbContext)
@@ -142,7 +142,7 @@ func (i *MemoryInfo) Delete(ctx context.Context, dbContext *dao.DBContext) (err 
 		err = newerror.TranslateError(err).AddErrorTrace("Memory:Delete")
 	}()
 	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
-		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+		return newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Data"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
 	return i.DeleteDB(ctx, dbContext)
@@ -152,7 +152,7 @@ func (i *MemoryInfo) Update(ctx context.Context, dbContext *dao.DBContext) (exis
 		err = newerror.TranslateError(err).AddErrorTrace("Memory:Update")
 	}()
 	if i.Data == nil || len(i.Data) == 0 || i.Data[0] == nil {
-		return false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Got Info"), newerror.LevelError).
+		return false, newerror.MakeError(newerror.CodeInternalError, errors.New("Do Not Set Data"), newerror.LevelError).
 			SetHttpError(http.StatusInternalServerError, "Internal Error")
 	}
 	return i.UpdateDB(ctx, dbContext)

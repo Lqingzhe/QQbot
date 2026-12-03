@@ -43,7 +43,7 @@ func (i *MemoryInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInt
 
 func (i *MemoryInfo) SetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (err error) {
 	DB := dbContext.GetClient().PgVector
-	result := DB.Client.WithContext(ctx).Model(&i.GotInfo[0]).CreateInBatches(i.Data, int(DB.CreateInBatchesLimit))
+	result := DB.Client.WithContext(ctx).Model(&i.Data[0]).CreateInBatches(i.Data, int(DB.CreateInBatchesLimit))
 	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
 		return err2
 	}
