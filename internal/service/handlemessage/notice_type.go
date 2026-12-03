@@ -12,7 +12,10 @@ import (
 )
 
 func Poke(operator *Operator) Operate {
-	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:Poke")
+		}()
 		var isPrivate bool
 		if event.GroupID == 0 {
 			isPrivate = true
@@ -50,60 +53,78 @@ func Poke(operator *Operator) Operate {
 }
 
 func ClientStatus(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:ClientStatus")
+		}()
 		return nil
 	}
 }
 
 func FriendRecall(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:FriendRecall")
+		}()
 		return nil
 	}
 }
 func GroupRecall(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupRecall")
+		}()
 		return nil
 	}
 }
 
 func GroupBan(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupBan")
+		}()
 		return nil
 	}
 }
 func GroupListBan(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupListBan")
+		}()
 		return nil
 	}
 }
 
 func GroupIncrease(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupIncrease")
+		}()
 		return nil
 	}
 }
 func GroupKickMe(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupKickMe")
+		}()
 		return nil
 	}
 }
 
 func GroupSetAdmin(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupSetAdmin")
+		}()
 		return nil
 	}
 }
 func GroupUnsetAdmin(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
-
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:GroupUnsetAdmin")
+		}()
 		return nil
 	}
 }
