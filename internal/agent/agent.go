@@ -16,7 +16,6 @@ import (
 	memorydao "qqbot/internal/dao/memory"
 	"qqbot/internal/model"
 	until "qqbot/internal/tool"
-	"strconv"
 	"time"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
@@ -138,11 +137,7 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 		messageContext = make([]*schema.Message, 0)
 	}
 	chatContext.TokenCount += until.EstimateTextTokens(message)
-	if isPrivate {
-		messageContext = append(messageContext, schema.UserMessage(message))
-	} else {
-		messageContext = append(messageContext, schema.UserMessage(strconv.FormatInt(sessionID, 10)+":"+message))
-	}
+	messageContext = append(messageContext, schema.UserMessage(message))
 	rawMessageLen := len(messageContext)
 	//判断是否需要回复
 	newlog.SetLabel(newlog.LackCode)
