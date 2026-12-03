@@ -70,6 +70,10 @@ func (o *Operator) consumeMessage(workCh <-chan messageConsume) {
 func Private(operator *Operator) Operate {
 	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
 		defer func() {
+			err2 := recover()
+			if err2 != nil {
+				err = newerror.MakeError(newerror.CodeInternalError, fmt.Errorf("panic: %v", err2), newerror.LevelError)
+			}
 			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:Private")
 		}()
 		ch, ok := operator.operateHub.getPrivateMessageCh(event.UserID)
@@ -123,7 +127,14 @@ func Private(operator *Operator) Operate {
 	}
 }
 func Group(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err2 := recover()
+			if err2 != nil {
+				err = newerror.MakeError(newerror.CodeInternalError, fmt.Errorf("panic: %v", err2), newerror.LevelError)
+			}
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:Group")
+		}()
 		ch, ok := operator.operateHub.getGroupMessageCh(event.GroupID)
 		if !ok {
 			return nil
