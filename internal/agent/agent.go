@@ -14,8 +14,10 @@ import (
 	chatcache "qqbot/internal/dao/chatcontextcache"
 	"qqbot/internal/dao/chatcontextdb"
 	memorydao "qqbot/internal/dao/memory"
+	messagedao "qqbot/internal/dao/message"
 	"qqbot/internal/model"
 	until "qqbot/internal/tool"
+	"strconv"
 	"time"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
@@ -85,21 +87,25 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 		ChatContextCache = ChatContextCache.GetGroupData(sessionID)
 	}
 	_, exist, err := commondao.Get(ctx, i.DBContext, ChatContextCache)
+	var isNeedReadBackMessageDB bool
 	if err != nil {
 		finalErr = err
 		//发生错误,回源
+		IsNeedWriteBackDB = true
 		ChatContextDB, exist, err := i.ResetMemory(ctx, sessionID, isPrivate)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return "", finalErr
 		}
-		IsNeedWriteBackDB = true
+		isNeedReadBackMessageDB = true
 		if exist {
+			//缓存挂了，数据库的二进制数据不完整
 			chatContext = ChatContextDB.GotInfo
 		} else {
+			//缓存挂了，数据库无数据，未触发压缩
 			chatContext = &model.ChatCacheModel{
 				SessionID:  sessionID,
 				IsPrivate:  isPrivate,
-				Data:       nil,
+				Data:       make([]byte, 0),
 				TokenCount: 0,
 			}
 		}
@@ -109,19 +115,20 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return "", finalErr
 		}
+		isNeedReadBackMessageDB = true
 		if exist {
 			chatContext = ChatContextDB.GotInfo
 		} else {
 			chatContext = &model.ChatCacheModel{
 				SessionID:  sessionID,
 				IsPrivate:  isPrivate,
-				Data:       nil,
+				Data:       make([]byte, 0),
 				TokenCount: 0,
 			}
 		}
 	} else {
-		chatContext = ChatContextCache.GotInfo
 		IsNeedWriteBackCache = true
+		chatContext = ChatContextCache.GotInfo
 	}
 	var messageContext []*schema.Message
 	buf := bytes.NewBuffer(chatContext.Data)
@@ -135,6 +142,30 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 	}
 	if messageContext == nil {
 		messageContext = make([]*schema.Message, 0)
+	}
+	if isNeedReadBackMessageDB {
+		messageDao := messagedao.NewMessageInfo().GetWithCreateAt(sessionID, isPrivate, chatContext.UpdatedAt)
+		_, exist, err = commondao.Get(ctx, i.DBContext, messageDao)
+		if newerror.WhetherInterrupt(err, &finalErr) {
+			return "", finalErr
+		}
+		if exist {
+			for _, data := range messageDao.GotInfo {
+				var content string
+				if data.SendUserID == i.Config.Service.SelfQQ {
+					content = data.Content
+					messageContext = append(messageContext, schema.AssistantMessage(content, nil))
+				} else {
+					if isPrivate {
+						content = data.Content
+					} else {
+						content = strconv.FormatInt(data.SendUserID, 10) + ": " + data.Content
+					}
+					messageContext = append(messageContext, schema.UserMessage(content))
+				}
+				chatContext.TokenCount += until.EstimateTextTokens(content)
+			}
+		}
 	}
 	chatContext.TokenCount += until.EstimateTextTokens(message)
 	messageContext = append(messageContext, schema.UserMessage(message))
