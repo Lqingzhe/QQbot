@@ -16,7 +16,7 @@ func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 	if err = newerror.IsPostgresqlError(result); err != nil {
 		return nil, false, err
 	}
-	if i.GotInfo == nil {
+	if data == nil {
 		return nil, false, nil
 	}
 	i.GotInfo = data
