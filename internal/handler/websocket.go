@@ -21,7 +21,6 @@ type Websocket struct {
 	cancel  context.CancelFunc
 	SendCh  chan model.WebsocketMessage
 	service *service.Service
-	Uuid    uuid.UUID
 }
 
 func NewWebsocket(URL string, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
@@ -42,7 +41,6 @@ func NewWebsocket(URL string, logger newlog.Logger, Service *service.Service) (n
 		conn:    conn,
 		SendCh:  ch,
 		service: Service,
-		Uuid:    uuid.NewV7(),
 	}, nil
 }
 
@@ -115,6 +113,8 @@ func (h *Websocket) Run() {
 }
 func (h *Websocket) Write(ctx context.Context, errCh chan error) {
 	defer h.logger.AddOperation("handler websocket write exit").AddLevel(newerror.LevelInfo).Log()
+	defer h.service.SayBye(h.conn)
+	h.service.SayHello(h.conn)
 	for {
 		select {
 		case <-ctx.Done():
@@ -147,7 +147,7 @@ func (h *Websocket) Read(ctx context.Context, errCh chan error) {
 			errCh <- newerror.MakeError(newerror.CodeInvalidJSON, fmt.Errorf("%w: %s", err, message), newerror.LevelError)
 			continue
 		}
-		traceID := h.Uuid.String()
+		traceID := uuid.NewV7().String()
 		logger := middleware.WebBeginLog(h.logger, traceID)
 		if messageType == websocket.TextMessage {
 			h.service.DistributeMessage(logger, traceID, oneBotResp)

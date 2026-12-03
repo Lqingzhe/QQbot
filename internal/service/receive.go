@@ -10,9 +10,10 @@ import (
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
+	"github.com/gorilla/websocket"
 )
 
-func (s *Service) Run(config *model.Config) {
+func (s *Service) Run(config *model.Config, logger newlog.Logger) error {
 	s.logCh = make(chan newlog.Logger, config.Service.ChannelLength)
 	l := config.ResponserList
 	p := make([]int64, 0, len(l))
@@ -24,22 +25,25 @@ func (s *Service) Run(config *model.Config) {
 			g = append(g, info.QQid)
 		}
 	}
-	s.scheduleTask.Do(s.sendCh)
+	s.scheduleTask.Do(config, logger, s.sendCh)
+	return nil
 }
+
+func (s *Service) SayHello(conn *websocket.Conn) {
+	s.operatorHub.SayHello(conn)
+}
+func (s *Service) SayBye(conn *websocket.Conn) {
+	s.operatorHub.SayBye(conn)
+}
+
 func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBotResp *model.OneBotResp) {
 	if oneBotResp.Echo != "" || oneBotResp.Status != "" {
 		s.logCh <- logger.AddOperation("API响应").AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(s.config.Service.TimeoutSec)*time.Second)
+	ctx, _ := context.WithTimeout(context.Background(), time.Duration(s.config.Service.TimeoutSec)*time.Second)
 	ctx = context.WithValue(ctx, "trace_id", traceID)
 	event := &oneBotResp.Event
-
-	if event.Sender.UserID == 410082155 {
-		newlog.LogGreenf("%v", true, event)
-	}
-
-	defer cancel()
 	switch oneBotResp.PostType {
 	case model.MessagePos:
 		//消息分类放入对应的ch
