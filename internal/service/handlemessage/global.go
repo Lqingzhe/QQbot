@@ -134,14 +134,16 @@ type Operator struct {
 	operateHub *OperateHub
 	dbContext  *dao.DBContext
 	logger     newlog.Logger
+	config     *model.Config
 	agent      *agent.Agent
 }
 
-func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger newlog.Logger, Agent *agent.Agent) (*Operator, error) {
+func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger newlog.Logger, config *model.Config, Agent *agent.Agent) (*Operator, error) {
 	newOperator := &Operator{
 		operateHub: OperateHub,
 		dbContext:  dbContext,
 		logger:     logger,
+		config:     config,
 		agent:      Agent,
 	}
 	newOperator.registerOfficialOP()
@@ -204,6 +206,9 @@ func (o *Operator) Do(ctx context.Context, key string, Event *model.Event, sendC
 		return
 	}
 	go func() {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.Background(), time.Duration(o.config.Service.TimeoutSec)*time.Second)
+		defer cancel()
 		now := time.Now()
 		err := op(ctx, sendCh, Event)
 		if err != nil {

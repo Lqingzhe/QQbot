@@ -6,8 +6,6 @@ import (
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
 
-	"time"
-
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/gorilla/websocket"
@@ -41,8 +39,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBot
 		s.logCh <- logger.AddOperation("API响应").AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
 		return
 	}
-	ctx, _ := context.WithTimeout(context.Background(), time.Duration(s.config.Service.TimeoutSec)*time.Second)
-	ctx = context.WithValue(ctx, "trace_id", traceID)
+	ctx := context.WithValue(context.Background(), "trace_id", traceID)
 	event := &oneBotResp.Event
 	switch oneBotResp.PostType {
 	case model.MessagePos:

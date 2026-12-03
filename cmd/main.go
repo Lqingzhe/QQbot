@@ -156,7 +156,7 @@ func main() {
 	}
 
 	Agent := agent.NewAgent(Config, logger, snowflakeNode, chatLLM, embeddingModel, memoryManager, dbContext)
-	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, Agent)
+	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, logger, Config, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")
 	} else {
@@ -172,7 +172,7 @@ func main() {
 		logger.LogInitInfo("handler create success")
 	}
 
-	Service.Run(Config)
+	Service.Run(Config, logger)
 	Handler.Run()
 
 	fmt.Scanln() //回车触发优雅退出
