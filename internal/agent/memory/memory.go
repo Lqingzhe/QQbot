@@ -75,19 +75,20 @@ func (m *MemoryManager) Distill(ctx context.Context, message []*schema.Message, 
 				return nil, newerror.MakeError(newerror.CodeThirdPartyError, err2, newerror.LevelError).SetHttpError(http.StatusInternalServerError, "LLM All Service Error")
 			}
 			finalErr = newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error").WithContinueError()
+		} else {
+			return nil, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error")
 		}
-		return nil, newerror.MakeError(newerror.CodeDataInconsistent, err, newerror.LevelWarn).SetHttpError(http.StatusInternalServerError, "LLM Main Service Error")
 	}
 	data, err3 := m.outMessageToMemoryModel(outMessage)
 	if newerror.WhetherInterrupt(err3, &finalErr) {
 		if retryNumber > 0 {
 			data, err4 := m.Distill(ctx, newMessage, retryNumber-1)
 			if newerror.WhetherInterrupt(err4, &finalErr) {
-				return nil, err4
+				return nil, finalErr
 			}
 			return data, newerror.TranslateError(err4).WithContinueError()
 		}
-		return nil, err3
+		return nil, finalErr
 	}
 	return data, finalErr
 }
