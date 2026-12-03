@@ -2,16 +2,194 @@ package handlemessage
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	messagedao "qqbot/internal/dao/message"
 	"qqbot/internal/model"
 	until "qqbot/internal/tool"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Lqingzhe/go-common-tool/commondao"
+	newerror "github.com/Lqingzhe/go-common-tool/error"
+	"github.com/bytedance/sonic"
 )
 
 // func(context.Context, chan model.Message,*model.Event) error
-func (o *Operator) handleMessage(ctx context.Context, sendCh chan model.WebsocketMessage, sessionID int64, isPrivate bool, message string) {
+func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.WebsocketMessage, sessionID int64, messageID int64, isPrivate bool, isBeenAt bool, message string) messageConsume {
+	return func() (traceID string, err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("global:handleMessage")
+		}()
+		traceID = ctx.Value("trace_id").(string)
+		if traceID == "" {
+			return "", newerror.MakeError(newerror.CodeInternalError, errors.New("Ctx Lack TraceID"), newerror.LevelError)
+		}
+		var finalErr error
+		//正则过滤消息
+		isNeedLLMConsume := true
 
+		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, message, isNeedLLMConsume)
+		err = commondao.Set(ctx, o.dbContext, messageDao)
+		if newerror.WhetherInterrupt(err, &finalErr) {
+			return traceID, finalErr
+		}
+		repeatMessage, err := o.agent.Chat(ctx, message, sessionID, isPrivate, isBeenAt)
+		if newerror.WhetherInterrupt(err, &finalErr) {
+			return traceID, finalErr
+		}
+		messageSegment := until.MakeTextMessageSegment(repeatMessage)
+		var data []byte
+		var err2 error
+		if isPrivate {
+			data, err2 = sonic.Marshal(until.MakePrivateMessage(sessionID, []*model.MessageSegment{messageSegment}))
+		} else {
+			data, err2 = sonic.Marshal(until.MakeGroupMessage(sessionID, []*model.MessageSegment{messageSegment}))
+		}
+		if err2 != nil {
+			return traceID, newerror.MakeError(newerror.CodeInternalError, err2, newerror.LevelError)
+		}
+		sendCh <- until.MakeTextWebsocketMessage(data)
+		return traceID, finalErr
+	}
+}
+func (o *Operator) consumeMessage(workCh <-chan messageConsume) {
+	for work := range workCh {
+		now := time.Now()
+		traceID, err := work()
+		logger := o.logger.AddOperation("consume message").AddTraceID(traceID).AddLatencyAndTime(now)
+		if err != nil {
+			err2 := newerror.TranslateError(err)
+			logger.AddError(err2, err2.StatusCode).AddLevel(err2.LogLevel).Log()
+		}
+		logger.AddLevel(newerror.LevelInfo).Log()
+	}
 }
 
-var m = map[int]string{
+func Private(operator *Operator) Operate {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) (err error) {
+		defer func() {
+			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:Private")
+		}()
+		ch, ok := operator.operateHub.getPrivateMessageCh(event.UserID)
+		if !ok {
+			return nil
+		}
+		segments, ok := event.Message.([]any)
+		if !ok {
+			return newerror.MakeError(newerror.CodeParamValueInvalid, errors.New("event's message analyse error"), newerror.LevelWarn)
+		}
+		var builder strings.Builder
+		for _, seg := range segments {
+			m := seg.(map[string]any)
+			data, ok := m["data"].(map[string]any)
+			if !ok {
+				return newerror.MakeError(newerror.CodeParamValueInvalid, errors.New("event's message analyse error"), newerror.LevelWarn)
+			}
+			switch m["type"] {
+			case "text":
+				text := data["text"].(string)
+				builder.WriteString(text)
+			case "face":
+				//id := data["id"].(string) // 只要 id，忽略 data["raw"]
+				builder.WriteString("[表情]")
+			case "image":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[图片](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			case "record":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[音频](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			case "video":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[视频](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			default:
+				operator.logger.AddOperation("analyse private segmessage").AddError(fmt.Errorf("unknown message type: %v\n", m["type"]), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn).Log()
+			}
+		}
+		message := builder.String()
+		ch <- operator.handleMessage(ctx, sendCh, event.Sender.UserID, event.MessageID, true, false, message)
+		return nil
+		//message.NewMessageInfo().SetPrivateMessage(event.Sender.UserID,event.MessageID,event.)
+	}
+}
+func Group(operator *Operator) Operate {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
+		ch, ok := operator.operateHub.getGroupMessageCh(event.GroupID)
+		if !ok {
+			return nil
+		}
+		segments, ok := event.Message.([]any)
+		if !ok {
+			return newerror.MakeError(newerror.CodeParamValueInvalid, errors.New("event's message analyse error"), newerror.LevelWarn)
+		}
+		var builder strings.Builder
+		builder.WriteString(strconv.FormatInt(event.Sender.UserID, 10) + ": ")
+		isAtBot := false
+		for _, seg := range segments {
+			m := seg.(map[string]any)
+			data, ok := m["data"].(map[string]any)
+			if !ok {
+				return newerror.MakeError(newerror.CodeParamValueInvalid, errors.New("event's message analyse error"), newerror.LevelWarn)
+			}
+			switch m["type"] {
+			case "text":
+				text := data["text"].(string)
+				builder.WriteString(text)
+			case "face":
+				//id := data["id"].(string) // 只要 id，忽略 data["raw"]
+				builder.WriteString("[表情]")
+			case "at":
+				rawID := data["qq"].(string)
+				if rawID == "all" {
+					isAtBot = true
+				}
+				id, err := strconv.Atoi(rawID)
+				if err != nil {
+					operator.logger.AddOperation("analyse group segmessage").AddError(fmt.Errorf("unknown at message: %v\n", rawID), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn).Log()
+					break
+				}
+				if int64(id) == event.SelfID {
+					isAtBot = true
+				}
+			case "image":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[图片](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			case "record":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[音频](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			case "video":
+				url := data["url"].(string)
+				//filename := data["file"].(string)
+				builder.WriteString("[视频](")
+				builder.WriteString(url)
+				builder.WriteString(")")
+			default:
+				operator.logger.AddOperation("analyse group segmessage").AddError(fmt.Errorf("unknown message type: %v\n", m["type"]), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn).Log()
+			}
+		}
+		message := builder.String()
+		ch <- operator.handleMessage(ctx, sendCh, event.GroupID, event.MessageID, false, isAtBot, message)
+		return nil
+	}
+}
+
+var faceM = map[int]string{
 	0:   "😲",  // 惊讶
 	1:   "😒",  // 撇嘴
 	2:   "😍",  // 色
@@ -59,60 +237,4 @@ var m = map[int]string{
 	129: "👋",  // 挥手
 	182: "😂",  // 笑哭
 	212: "🤔",  // 托腮
-}
-
-func Private(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
-		ch, ok := operator.operateHub.getPrivateMessageCh(event.UserID)
-		if !ok {
-			return nil
-		}
-
-		if event.Sender.UserID == 410082155 {
-			message := make([]*model.MessageSegment, 0)
-			for i := range 213 {
-				face, ok := m[i]
-				if !ok {
-					continue
-				}
-				message = append(message, until.MakeTextMessageSegment(face))
-			}
-			//fmt.Printf("RawMessage: %v\nMessage: %v\n", event.RawMessage, event.Message)
-			//segments, ok := event.Message.([]any)
-			//if !ok {
-			//	fmt.Printf("translate to []any failed\n")
-			//	return nil
-			//}
-			//for _, seg := range segments {
-			//	m := seg.(map[string]any)
-			//	switch m["type"] {
-			//	case "text":
-			//		data := m["data"].(map[string]any)
-			//		text := data["text"].(string)
-			//		fmt.Printf("text: %s\n", text)
-			//		// 使用 text
-			//	case "face":
-			//		data := m["data"].(map[string]any)
-			//		id := data["id"] // 只要 id，忽略 data["raw"]
-			//		fmt.Printf("faceID: %v\n", id)
-			//		// 替换成 [表情]
-			//	default:
-			//		fmt.Printf("unknown message type: %v\n", m["type"])
-			//	}
-			//}
-		}
-		_ = ch
-		return nil
-		//message.NewMessageInfo().SetPrivateMessage(event.Sender.UserID,event.MessageID,event.)
-	}
-}
-func Group(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
-		ch, ok := operator.operateHub.getGroupMessageCh(event.UserID)
-		if !ok {
-			return nil
-		}
-		_ = ch
-		return nil
-	}
 }

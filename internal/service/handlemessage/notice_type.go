@@ -2,6 +2,7 @@ package handlemessage
 
 import (
 	"context"
+	"fmt"
 	"math/rand"
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
@@ -11,83 +12,97 @@ import (
 )
 
 func Poke(operator *Operator) Operate {
-	return func(_ context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
-		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
-		message := []*model.MessageSegment{until.MakeAtMessageSegment(event.UserID), until.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
-		var data []byte
-		var err error
+	return func(_ context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
+		var isPrivate bool
 		if event.GroupID == 0 {
-			webMessage := until.MakeGroupMessage(event.GroupID, message)
-			data, err = sonic.Marshal(webMessage)
-			if err != nil {
-				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
+			isPrivate = true
+			if !operator.operateHub.IsInPrivate(event.UserID) {
+				return nil
 			}
 		} else {
+			isPrivate = false
+			if !operator.operateHub.IsInGroup(event.GroupID) {
+				return nil
+			}
+		}
+		fmt.Printf("get poke:\nisPrivate: %v\ngroupID:%d userID:%d\n\n", isPrivate, event.GroupID, event.UserID)
+		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
+		message := []*model.MessageSegment{until.MakeAtMessageSegment(event.UserID), until.MakeTextMessageSegment(" "), until.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
+		var data []byte
+		var err error
+		if isPrivate {
 			webMessage := until.MakePrivateMessage(event.UserID, message)
 			data, err = sonic.Marshal(webMessage)
 			if err != nil {
 				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
 			}
+		} else {
+			webMessage := until.MakeGroupMessage(event.GroupID, message)
+			data, err = sonic.Marshal(webMessage)
+			if err != nil {
+				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
+			}
 		}
+		fmt.Println(string(data))
 		sendCh <- until.MakeTextWebsocketMessage(data)
 		return nil
 	}
 }
 
 func ClientStatus(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 
 func FriendRecall(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 func GroupRecall(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 
 func GroupBan(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 func GroupListBan(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 
 func GroupIncrease(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 func GroupKickMe(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 
 func GroupSetAdmin(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
 }
 func GroupUnsetAdmin(operator *Operator) Operate {
-	return func(ctx context.Context, sendCh chan model.WebsocketMessage, event *model.Event) error {
+	return func(ctx context.Context, sendCh chan<- model.WebsocketMessage, event *model.Event) error {
 
 		return nil
 	}
