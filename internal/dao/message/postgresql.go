@@ -13,7 +13,7 @@ import (
 
 func (i *MessageInfo) GetDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (gotInfo *MessageInfo, exist bool, err error) {
 	DB := dbContext.GetClient().PgVector
-	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).Where("create_at > ?", i.CreatedAt).Order("create_at").Find(&i.GotInfo)
+	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Where("session_id = ? AND is_private = ?", i.SessionID, i.IsPrivate).Where("created_at > ?", i.CreatedAt).Order("create_at").Find(&i.GotInfo)
 	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
 		return nil, false, err2
 	}
