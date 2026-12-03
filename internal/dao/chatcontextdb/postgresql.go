@@ -16,7 +16,7 @@ func (i *ContextInfo) GetDB(ctx context.Context, dbContext commondao.DBContextIn
 	if err = newerror.IsPostgresqlError(result); err != nil {
 		return nil, false, err
 	}
-	if data == nil {
+	if data.SessionID == 0 {
 		return nil, false, nil
 	}
 	i.GotInfo = data
