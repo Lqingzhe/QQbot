@@ -32,7 +32,6 @@ func Poke(operator *Operator) Operate {
 		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
 		message := []*model.MessageSegment{myutil.MakeAtMessageSegment(event.UserID), myutil.MakeTextMessageSegment(" "), myutil.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
 		var data []byte
-		var err error
 		if isPrivate {
 			webMessage := myutil.MakePrivateMessage(event.UserID, message)
 			data, err = sonic.Marshal(webMessage)
