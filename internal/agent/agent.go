@@ -17,7 +17,6 @@ import (
 	messagedao "qqbot/internal/dao/message"
 	"qqbot/internal/model"
 	until "qqbot/internal/tool"
-	"strconv"
 	"time"
 
 	"github.com/Lqingzhe/go-common-tool/commondao"
@@ -151,19 +150,15 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 		}
 		if exist {
 			for _, data := range messageDao.GotInfo {
-				var content string
-				if data.SendUserID == i.Config.Service.SelfQQ {
-					content = data.Content
-					messageContext = append(messageContext, schema.AssistantMessage(content, nil))
-				} else {
-					if isPrivate {
-						content = data.Content
-					} else {
-						content = strconv.FormatInt(data.SendUserID, 10) + ": " + data.Content
-					}
-					messageContext = append(messageContext, schema.UserMessage(content))
+				if !data.IsNeedLLMConsumer {
+					continue
 				}
-				chatContext.TokenCount += until.EstimateTextTokens(content)
+				if data.SendUserID == i.Config.Service.SelfQQ {
+					messageContext = append(messageContext, schema.AssistantMessage(data.Content, nil))
+				} else {
+					messageContext = append(messageContext, schema.UserMessage(data.Content))
+				}
+				chatContext.TokenCount += until.EstimateTextTokens(data.Content)
 			}
 		}
 	}
@@ -172,8 +167,12 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 	rawMessageLen := len(messageContext)
 	//判断是否需要回复
 	newlog.SetLabel(newlog.LackCode)
+	isNeedReply := true
+	if !isMustReply {
+		//模型判断是否回复
+	}
 	//处理消息回复的逻辑
-	if isMustReply || true {
+	if isMustReply || isNeedReply {
 		//调用长期记忆检索记忆，拼入上下文
 		vectors, err := i.Embedding.StringToVector(ctx, []string{message})
 		if newerror.WhetherInterrupt(err, &finalErr) {
