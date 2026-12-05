@@ -54,22 +54,24 @@ func MakeImageMessageSegment(url string) *model.MessageSegment {
 	}
 }
 
-func MakePrivateMessage(goalUserID int64, message []*model.MessageSegment) model.Message {
+func MakePrivateMessage(goalUserID int64, requestID string, message []*model.MessageSegment) model.Message {
 	return model.Message{
 		Action: "send_private_msg",
 		Params: map[string]any{
 			"user_id": goalUserID,
 			"message": message,
 		},
+		Echo: requestID,
 	}
 }
-func MakeGroupMessage(groupID int64, message []*model.MessageSegment) model.Message {
+func MakeGroupMessage(groupID int64, requestID string, message []*model.MessageSegment) model.Message {
 	return model.Message{
 		Action: "send_group_msg",
 		Params: map[string]any{
 			"group_id": groupID,
 			"message":  message,
 		},
+		Echo: requestID,
 	}
 }
 

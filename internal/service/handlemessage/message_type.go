@@ -6,7 +6,7 @@ import (
 	"fmt"
 	messagedao "qqbot/internal/dao/message"
 	"qqbot/internal/model"
-	until "qqbot/internal/tool"
+	"qqbot/internal/tool"
 	"strconv"
 	"strings"
 	"time"
@@ -17,40 +17,51 @@ import (
 )
 
 // func(context.Context, chan model.Message,*model.Event) error
-func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.WebsocketMessage, sessionID int64, messageID int64, isPrivate bool, isBeenAt bool, message string) messageConsume {
+func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.WebsocketMessage, sessionID int64, messageID int64, isPrivate bool, sendUserID int64, isBeenAt bool, message string) messageConsume {
 	return func() (traceID string, err error) {
 		defer func() {
-			err = newerror.TranslateError(err).AddErrorTrace("global:handleMessage")
+			err = newerror.TranslateError(err).AddErrorTrace("messageType:handleMessage")
 		}()
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Duration(o.config.Service.TimeoutSec)*time.Second)
+		defer cancel()
 		traceID = ctx.Value("trace_id").(string)
 		if traceID == "" {
 			return "", newerror.MakeError(newerror.CodeInternalError, errors.New("Ctx Lack TraceID"), newerror.LevelError)
 		}
 		var finalErr error
+		var repeatMessage string
 		//正则过滤消息
 		isNeedLLMConsume := true
 
-		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, message, isNeedLLMConsume)
+		if isNeedLLMConsume {
+			repeatMessage, err = o.agent.Chat(ctx, message, sessionID, isPrivate, isBeenAt)
+			if newerror.WhetherInterrupt(err, &finalErr) {
+				return traceID, finalErr
+			}
+		}
+		messageSegment := myutil.MakeTextMessageSegment(repeatMessage)
+
+		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, sendUserID, traceID, message, isNeedLLMConsume)
 		err = commondao.Set(ctx, o.dbContext, messageDao)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr
 		}
-		repeatMessage, err := o.agent.Chat(ctx, message, sessionID, isPrivate, isBeenAt)
+		messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), traceID, repeatMessage, isNeedLLMConsume)
+		err = commondao.Set(ctx, o.dbContext, messageDao)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr
 		}
-		messageSegment := until.MakeTextMessageSegment(repeatMessage)
 		var data []byte
 		var err2 error
 		if isPrivate {
-			data, err2 = sonic.Marshal(until.MakePrivateMessage(sessionID, []*model.MessageSegment{messageSegment}))
+			data, err2 = sonic.Marshal(myutil.MakePrivateMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
 		} else {
-			data, err2 = sonic.Marshal(until.MakeGroupMessage(sessionID, []*model.MessageSegment{messageSegment}))
+			data, err2 = sonic.Marshal(myutil.MakeGroupMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
 		}
 		if err2 != nil {
 			return traceID, newerror.MakeError(newerror.CodeInternalError, err2, newerror.LevelError)
 		}
-		sendCh <- until.MakeTextWebsocketMessage(data)
+		sendCh <- myutil.MakeTextWebsocketMessage(data)
 		return traceID, finalErr
 	}
 }
@@ -121,7 +132,7 @@ func Private(operator *Operator) Operate {
 			}
 		}
 		message := builder.String()
-		ch <- operator.handleMessage(ctx, sendCh, event.Sender.UserID, event.MessageID, true, false, message)
+		ch <- operator.handleMessage(ctx, sendCh, event.Sender.UserID, event.MessageID, true, event.Sender.UserID, false, message)
 		return nil
 		//message.NewMessageInfo().SetPrivateMessage(event.Sender.UserID,event.MessageID,event.)
 	}
@@ -195,7 +206,7 @@ func Group(operator *Operator) Operate {
 			}
 		}
 		message := builder.String()
-		ch <- operator.handleMessage(ctx, sendCh, event.GroupID, event.MessageID, false, isAtBot, message)
+		ch <- operator.handleMessage(ctx, sendCh, event.GroupID, event.MessageID, false, event.Sender.UserID, isAtBot, message)
 		return nil
 	}
 }

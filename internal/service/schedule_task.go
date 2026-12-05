@@ -45,7 +45,7 @@ func NewScheduleTaskHub() *TaskHub {
 				logger.AddOperation("退出ping test").AddLatencyAndTime(now).AddLevel(newerror.LevelInfo).Log()
 				return
 			case <-ticker.C:
-				data, _ := sonic.Marshal(until.MakePrivateMessage(config.Service.ManagerQQ, []*model.MessageSegment{until.MakeTextMessageSegment("ping")}))
+				data, _ := sonic.Marshal(until.MakePrivateMessage(config.Service.ManagerQQ, "pingTest", []*model.MessageSegment{until.MakeTextMessageSegment("ping")}))
 				sendCh <- until.MakeTextWebsocketMessage(data)
 			}
 		}

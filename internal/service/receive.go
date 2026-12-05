@@ -3,11 +3,13 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
+	"github.com/bytedance/sonic"
 	"github.com/gorilla/websocket"
 )
 
@@ -34,12 +36,21 @@ func (s *Service) SayBye(conn *websocket.Conn) {
 	s.operatorHub.SayBye(conn)
 }
 
-func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, oneBotResp *model.OneBotResp) {
-	if oneBotResp.Echo != "" || oneBotResp.Status != "" {
-		s.logCh <- logger.AddOperation("API响应").AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data []byte) {
+	var oneBotResp *model.OneBotResp
+	err := sonic.Unmarshal(data, &oneBotResp)
+	if err != nil {
+		s.logCh <- logger.AddError(fmt.Errorf("err:%v || data:%s", err, data), newerror.CodeInvalidJSON).
+			AddLevel(newerror.LevelWarn).
+			AddOperation("Marshal OneBotResp").
+			AddTraceID(traceID)
 		return
 	}
 	ctx := context.WithValue(context.Background(), "trace_id", traceID)
+	if oneBotResp.Echo != "" {
+		s.operatorHub.HandleApiRequest(ctx, oneBotResp.Data.MessageID, oneBotResp.Echo)
+		return
+	}
 	event := &oneBotResp.Event
 	switch oneBotResp.PostType {
 	case model.MessagePos:

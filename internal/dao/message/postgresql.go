@@ -2,8 +2,6 @@ package messagedao
 
 import (
 	"context"
-	"errors"
-	"net/http"
 	"qqbot/internal/dao"
 	"qqbot/internal/model"
 
@@ -39,5 +37,13 @@ func (i *MessageInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContex
 	return nil
 }
 func (i *MessageInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (exist bool, err error) {
-	return false, newerror.MakeError(newerror.CodeInternalError, errors.New("Update Is Not Useful"), newerror.LevelError).SetHttpError(http.StatusInternalServerError, "Internal Error")
+	DB := dbContext.GetClient().PgVector
+	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Where("request_id = ? AND message_id = ?", i.RequestID, 0).Update("message_id", i.MessageID)
+	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
+		return false, err2
+	}
+	if result.RowsAffected == 0 {
+		return false, nil
+	}
+	return true, nil
 }

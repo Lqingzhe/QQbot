@@ -6,12 +6,14 @@ import (
 	"log"
 	"qqbot/internal/agent"
 	"qqbot/internal/dao"
+	messagedao "qqbot/internal/dao/message"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
-	until "qqbot/internal/tool"
+	"qqbot/internal/tool"
 	"sync"
 	"time"
 
+	"github.com/Lqingzhe/go-common-tool/commondao"
 	"github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/bytedance/sonic"
@@ -162,16 +164,16 @@ func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger n
 func (o *Operator) SayHello(conn *websocket.Conn) {
 	helloMessage := o.operateHub.config.Service.ReplyMessageHub.HelloMessage
 	for qqid := range o.operateHub.privateList.List {
-		data, _ := sonic.Marshal(until.MakePrivateMessage(qqid, []*model.MessageSegment{until.MakeTextMessageSegment(helloMessage)}))
-		msg := until.MakeTextWebsocketMessage(data)
+		data, _ := sonic.Marshal(myutil.MakePrivateMessage(qqid, "hello", []*model.MessageSegment{myutil.MakeTextMessageSegment(helloMessage)}))
+		msg := myutil.MakeTextWebsocketMessage(data)
 		err := conn.WriteMessage(msg.MessageType, msg.Message)
 		if err != nil {
 			return
 		}
 	}
 	for groupid := range o.operateHub.groupList.List {
-		data, _ := sonic.Marshal(until.MakeGroupMessage(groupid, []*model.MessageSegment{until.MakeTextMessageSegment(helloMessage)}))
-		msg := until.MakeTextWebsocketMessage(data)
+		data, _ := sonic.Marshal(myutil.MakeGroupMessage(groupid, "hello", []*model.MessageSegment{myutil.MakeTextMessageSegment(helloMessage)}))
+		msg := myutil.MakeTextWebsocketMessage(data)
 		err := conn.WriteMessage(msg.MessageType, msg.Message)
 		if err != nil {
 			return
@@ -181,21 +183,40 @@ func (o *Operator) SayHello(conn *websocket.Conn) {
 func (o *Operator) SayBye(conn *websocket.Conn) {
 	byeMessage := o.operateHub.config.Service.ReplyMessageHub.ByeMessage
 	for qqid := range o.operateHub.privateList.List {
-		data, _ := sonic.Marshal(until.MakePrivateMessage(qqid, []*model.MessageSegment{until.MakeTextMessageSegment(byeMessage)}))
-		msg := until.MakeTextWebsocketMessage(data)
+		data, _ := sonic.Marshal(myutil.MakePrivateMessage(qqid, "bye", []*model.MessageSegment{myutil.MakeTextMessageSegment(byeMessage)}))
+		msg := myutil.MakeTextWebsocketMessage(data)
 		err := conn.WriteMessage(msg.MessageType, msg.Message)
 		if err != nil {
 			return
 		}
 	}
 	for groupid := range o.operateHub.groupList.List {
-		data, _ := sonic.Marshal(until.MakeGroupMessage(groupid, []*model.MessageSegment{until.MakeTextMessageSegment(byeMessage)}))
-		msg := until.MakeTextWebsocketMessage(data)
+		data, _ := sonic.Marshal(myutil.MakeGroupMessage(groupid, "bye", []*model.MessageSegment{myutil.MakeTextMessageSegment(byeMessage)}))
+		msg := myutil.MakeTextWebsocketMessage(data)
 		err := conn.WriteMessage(msg.MessageType, msg.Message)
 		if err != nil {
 			return
 		}
 	}
+}
+func (o *Operator) HandleApiRequest(ctx context.Context, messageID int64, requestID string) {
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		logger := o.logger.AddOperation("API响应").AddTraceID(requestID)
+		messageDao := messagedao.NewMessageInfo().UpdateMessageID(messageID, requestID)
+		exist, err := commondao.UpdateWithoutCache(ctx, o.dbContext, messageDao)
+		if err != nil {
+			err2 := newerror.TranslateError(err)
+			logger.AddError(err2, err2.StatusCode).AddLevel(err2.LogLevel).Log()
+			return
+		}
+		if !exist {
+			logger.AddError(errors.New("未找到API响应对应的消息"), newerror.CodeSuccess).AddLevel(newerror.LevelInfo).Log()
+			return
+		}
+		logger.AddLevel(newerror.LevelInfo).Log()
+	}()
 }
 func (o *Operator) Do(ctx context.Context, key string, Event *model.Event, sendCh chan model.WebsocketMessage, logger newlog.Logger) {
 	o.operateHub.rwMu.RLock()
@@ -231,40 +252,40 @@ func (o *Operator) registerOP() error {
 func (o *Operator) registerOfficialOP() {
 	{
 		//message
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.MessagePos.String(), model.PrivateMsg.String()), Private(o))
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.MessagePos.String(), model.GroupMsg.String()), Group(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.MessagePos.String(), model.PrivateMsg.String()), Private(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.MessagePos.String(), model.GroupMsg.String()), Group(o))
 	}
 
 	{
 		//notice
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.NotifyNt.String(), model.NotifyNt_Poke.String()), Poke(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.NotifyNt.String(), model.NotifyNt_Poke.String()), Poke(o))
 
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.ClientStatusNt.String()), ClientStatus(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.ClientStatusNt.String()), ClientStatus(o))
 
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.FriendRecallNt.String()), FriendRecall(o))
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupRecallNt.String()), GroupRecall(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.FriendRecallNt.String()), FriendRecall(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupRecallNt.String()), GroupRecall(o))
 		{
 			//GroupBan
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupBanNt.String(), model.GroupBan_Ban.String()), GroupBan(o))
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupBanNt.String(), model.GroupBan_ListBan.String()), GroupListBan(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupBanNt.String(), model.GroupBan_Ban.String()), GroupBan(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupBanNt.String(), model.GroupBan_ListBan.String()), GroupListBan(o))
 		}
-		o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupIncreaseNt.String()), GroupIncrease(o))
+		o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupIncreaseNt.String()), GroupIncrease(o))
 		{
 			//GroupDecrease
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupDecreaseNt.String(), model.GroupDecrease_KickMe.String()), GroupKickMe(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupDecreaseNt.String(), model.GroupDecrease_KickMe.String()), GroupKickMe(o))
 		}
 		{
 			//GroupAdmin
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupAdminNt.String(), model.GroupAdmin_Set.String()), GroupSetAdmin(o))
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.NoticePos.String(), model.GroupAdminNt.String(), model.GroupAdmin_Unset.String()), GroupUnsetAdmin(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupAdminNt.String(), model.GroupAdmin_Set.String()), GroupSetAdmin(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.NoticePos.String(), model.GroupAdminNt.String(), model.GroupAdmin_Unset.String()), GroupUnsetAdmin(o))
 		}
 	}
 	{
 		//Request
 		{
 			//GroupRequest
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Add.String()), GroupApplyReq(o))
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Invite.String()), GroupInviteReq(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Add.String()), GroupApplyReq(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Invite.String()), GroupInviteReq(o))
 		}
 	}
 	{
@@ -274,7 +295,7 @@ func (o *Operator) registerOfficialOP() {
 		}
 		{
 			//heartbeat
-			o.operateHub.registerBasicOp(until.GetRoutKet(model.MetaEventPos.String(), model.HeartBeatME.String()), HeartBeat(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.MetaEventPos.String(), model.HeartBeatME.String()), HeartBeat(o))
 		}
 	}
 }

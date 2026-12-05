@@ -2,7 +2,6 @@ package handlemessage
 
 import (
 	"context"
-	"fmt"
 	"math/rand"
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
@@ -28,24 +27,22 @@ func Poke(operator *Operator) Operate {
 				return nil
 			}
 		}
-		fmt.Printf("get poke:\nisPrivate: %v\ngroupID:%d userID:%d\n\n", isPrivate, event.GroupID, event.UserID)
 		replyMessageHub := operator.operateHub.config.Service.ReplyMessageHub.Poke
 		message := []*model.MessageSegment{myutil.MakeAtMessageSegment(event.UserID), myutil.MakeTextMessageSegment(" "), myutil.MakeTextMessageSegment(replyMessageHub[rand.Int()%len(replyMessageHub)])}
 		var data []byte
 		if isPrivate {
-			webMessage := myutil.MakePrivateMessage(event.UserID, message)
+			webMessage := myutil.MakePrivateMessage(event.UserID, "poke", message)
 			data, err = sonic.Marshal(webMessage)
 			if err != nil {
 				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
 			}
 		} else {
-			webMessage := myutil.MakeGroupMessage(event.GroupID, message)
+			webMessage := myutil.MakeGroupMessage(event.GroupID, "poke", message)
 			data, err = sonic.Marshal(webMessage)
 			if err != nil {
 				return newerror.MakeError(newerror.CodeInternalError, err, newerror.LevelError)
 			}
 		}
-		fmt.Println(string(data))
 		sendCh <- myutil.MakeTextWebsocketMessage(data)
 		return nil
 	}
