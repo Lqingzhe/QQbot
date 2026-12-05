@@ -3,6 +3,8 @@ package dao
 import (
 	"context"
 	"fmt"
+	"log"
+	"os"
 	"qqbot/internal/model"
 	"time"
 
@@ -48,7 +50,12 @@ func initPgVector(config *model.Config) (*PgVectorContext, error) {
 	}
 	url := "postgres://" + pgConfig.Username + ":" + pgConfig.Password + "@" + pgConfig.Host + ":" + pgConfig.Port + "/" + "vec_db?sslmode=disable"
 	db, err := gorm.Open(postgres.Open(url), &gorm.Config{
-		Logger:                 logger.Default.LogMode(logger.Warn),
+		Logger: logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+			SlowThreshold:             200 * time.Millisecond,
+			LogLevel:                  logger.Warn,
+			IgnoreRecordNotFoundError: true,
+			Colorful:                  true,
+		}),
 		SkipDefaultTransaction: true,
 		PrepareStmt:            true,
 	})
