@@ -11,7 +11,6 @@ import (
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
-	"github.com/bytedance/sonic"
 	"github.com/gorilla/websocket"
 )
 
@@ -142,15 +141,9 @@ func (h *Websocket) Read(ctx context.Context, errCh chan error) {
 				return
 			}
 		}
-		var oneBotResp *model.OneBotResp
-		if err = sonic.Unmarshal(message, &oneBotResp); err != nil {
-			errCh <- newerror.MakeError(newerror.CodeInvalidJSON, fmt.Errorf("%w: %s", err, message), newerror.LevelError)
-			continue
-		}
 		traceID := uuid.NewV7().String()
-		logger := middleware.WebBeginLog(h.logger, traceID)
 		if messageType == websocket.TextMessage {
-			h.service.DistributeMessage(logger, traceID, oneBotResp)
+			h.service.DistributeMessage(h.logger, traceID, message)
 		}
 		if messageType == websocket.BinaryMessage {
 			errCh <- newerror.MakeError(newerror.CodeUnsupportedMedia, errors.New("recive binary message"), newerror.LevelInfo)

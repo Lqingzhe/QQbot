@@ -39,6 +39,7 @@ type MessageData struct {
 
 	SessionID         int64  `gorm:"index:session_id;column:session_id"`
 	MessageID         int64  `gorm:"column:message_id"`
+	RequestID         string `gorm:"index:request_id;column:request_id"`
 	IsPrivate         bool   `gorm:"index:session_id;column:is_private"`
 	IsNeedLLMConsumer bool   `gorm:"column:is_need_llm_consumer"`
 	SendUserID        int64  `gorm:"column:send_user_id"`

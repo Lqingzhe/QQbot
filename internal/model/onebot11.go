@@ -22,7 +22,10 @@ package model
 //	}
 type OneBotResp struct {
 	Echo   string `json:"echo,omitempty"`
-	Status string `json:"status,omitempty"`
+	Status any    `json:"status,omitempty"`
+	Data   struct {
+		MessageID int64 `json:"message_id"`
+	} `json:"data"`
 	Event
 }
 
