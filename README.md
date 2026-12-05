@@ -143,7 +143,7 @@ QQbot/
 1. 克隆仓库并拉取依赖：
 
    ```bash
-   git clone github.com/Lqingzhe/qqbot.git
+   git clone github.com/Lqingzhe/QQbot.git
    cd QQbot
    go mod download
    ```
