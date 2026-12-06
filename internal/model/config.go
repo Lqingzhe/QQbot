@@ -21,8 +21,8 @@ type ApiConfig struct {
 }
 
 type HandlerConfig struct {
-	ChannelLength int64           `yaml:"channelLength"`
-	Websocket     WebsocketConfig `yaml:"websocket"`
+	MessageCacheLength int64           `yaml:"messageCacheLength"`
+	Websocket          WebsocketConfig `yaml:"websocket"`
 }
 type WebsocketConfig struct {
 	Host  string `yaml:"host"`
