@@ -14,9 +14,9 @@ import (
 func idToKey(sessionID int64, isPrivate bool) string {
 	stringID := strconv.FormatInt(sessionID, 10)
 	if isPrivate {
-		return "1" + stringID
+		return "qqBot:messageCache:sessionID:1" + stringID
 	} else {
-		return "2" + stringID
+		return "qqBot:messageCache:sessionID:2" + stringID
 	}
 }
 func keyToID(key string) (sessionID int64, isPrivate bool, err error) {
