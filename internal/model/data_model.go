@@ -42,6 +42,7 @@ type MessageData struct {
 	RequestID         string `gorm:"index:request_id;column:request_id"`
 	IsPrivate         bool   `gorm:"index:session_id;column:is_private"`
 	IsNeedLLMConsumer bool   `gorm:"column:is_need_llm_consumer"`
+	IsBotSelf         bool   `gorm:"column:is_bot_self"`
 	SendUserID        int64  `gorm:"column:send_user_id"`
 	Content           string `gorm:"type:text;column:content"`
 }

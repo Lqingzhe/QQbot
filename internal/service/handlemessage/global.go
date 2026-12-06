@@ -204,7 +204,7 @@ func (o *Operator) HandleApiRequest(ctx context.Context, messageID int64, reques
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		logger := o.logger.AddOperation("API响应").AddTraceID(requestID)
-		messageDao := messagedao.NewMessageInfo().UpdateMessageID(messageID, requestID)
+		messageDao := messagedao.NewMessageInfo().UpdateMessageID(messageID, requestID, true)
 		exist, err := commondao.UpdateWithoutCache(ctx, o.dbContext, messageDao)
 		if err != nil {
 			err2 := newerror.TranslateError(err)

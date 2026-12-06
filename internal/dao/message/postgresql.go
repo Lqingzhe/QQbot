@@ -38,7 +38,7 @@ func (i *MessageInfo) DeleteDB(ctx context.Context, dbContext commondao.DBContex
 }
 func (i *MessageInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContextInterface[dao.DBContext]) (exist bool, err error) {
 	DB := dbContext.GetClient().PgVector
-	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Where("request_id = ? AND message_id = ?", i.RequestID, 0).Update("message_id", i.MessageID)
+	result := DB.Client.WithContext(ctx).Model(&i.MessageData).Where("request_id = ? AND message_id = ? AND is_bot_self = ?", i.RequestID, 0, i.IsBotSelf).Update("message_id", i.MessageID)
 	if err2 := newerror.IsPostgresqlError(result); err2 != nil {
 		return false, err2
 	}

@@ -153,7 +153,7 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 				if !data.IsNeedLLMConsumer {
 					continue
 				}
-				if data.SendUserID == i.Config.Service.SelfQQ {
+				if data.IsBotSelf {
 					messageContext = append(messageContext, schema.AssistantMessage(data.Content, nil))
 				} else {
 					messageContext = append(messageContext, schema.UserMessage(data.Content))

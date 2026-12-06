@@ -41,12 +41,12 @@ func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.Websoc
 		}
 		messageSegment := myutil.MakeTextMessageSegment(repeatMessage)
 
-		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, sendUserID, traceID, message, isNeedLLMConsume)
+		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, sendUserID, false, traceID, message, isNeedLLMConsume)
 		err = commondao.Set(ctx, o.dbContext, messageDao)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr
 		}
-		messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), traceID, repeatMessage, isNeedLLMConsume)
+		messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), true, traceID, repeatMessage, isNeedLLMConsume)
 		err = commondao.Set(ctx, o.dbContext, messageDao)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr

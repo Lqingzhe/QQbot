@@ -18,15 +18,16 @@ type MessageInfo struct {
 func NewMessageInfo() *MessageInfo {
 	return &MessageInfo{}
 }
-func (i *MessageInfo) SetMessage(sessionID int64, messageID int64, isPrivate bool, sendUser int64, requestID string, content string, isNeedLLMConsumer bool) *MessageInfo {
+func (i *MessageInfo) SetMessage(sessionID int64, messageID int64, isPrivate bool, sendUser int64, isBotSelf bool, requestID string, content string, isNeedLLMConsumer bool) *MessageInfo {
 	var zeroTime time.Time
-	i.CreatedAt=zeroTime
-	i.UpdatedAt=zeroTime
+	i.CreatedAt = zeroTime
+	i.UpdatedAt = zeroTime
 
 	i.SessionID = sessionID
 	i.IsPrivate = isPrivate
 	i.RequestID = requestID
 	i.IsNeedLLMConsumer = isNeedLLMConsumer
+	i.IsBotSelf = isBotSelf
 	i.MessageID = messageID
 	i.SendUserID = sendUser
 	i.Content = content
@@ -38,9 +39,10 @@ func (i *MessageInfo) GetWithCreateAt(sessionID int64, isPrivate bool, timeLimit
 	i.CreatedAt = timeLimit
 	return i
 }
-func (i *MessageInfo) UpdateMessageID(messageID int64, requestID string) *MessageInfo {
+func (i *MessageInfo) UpdateMessageID(messageID int64, requestID string, isBotSelf bool) *MessageInfo {
 	i.MessageID = messageID
 	i.RequestID = requestID
+	i.IsBotSelf = isBotSelf
 	return i
 }
 func (i *MessageInfo) SetInfo(_ ...*MessageInfo) {}
