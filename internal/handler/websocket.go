@@ -33,7 +33,7 @@ func NewWebsocket(Config *model.Config, logger newlog.Logger, Service *service.S
 		}
 		return nil, newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError).SetHttpError(-1, "tcp connect error")
 	}
-	ch := make(chan model.WebsocketMessage, Config.Handler.ChannelLength)
+	ch := make(chan model.WebsocketMessage, Config.Handler.MessageCacheLength)
 	Service.SetSendCh(ch)
 	return &Websocket{
 		logger:  logger,
