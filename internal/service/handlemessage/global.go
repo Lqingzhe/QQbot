@@ -231,10 +231,11 @@ func (o *Operator) Do(ctx context.Context, key string, Event *model.Event, sendC
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(o.config.Service.TimeoutSec)*time.Second)
 		defer cancel()
 		now := time.Now()
+		logger = logger.AddOperation("处理事件: " + key)
 		err := op(ctx, sendCh, Event)
 		if err != nil {
 			err2 := newerror.TranslateError(err)
-			logger = logger.AddError(err2, err2.StatusCode).AddLevel(err2.LogLevel).AddOperation("处理事件")
+			logger = logger.AddError(err2, err2.StatusCode).AddLevel(err2.LogLevel)
 		}
 		logger = logger.AddLatencyAndTime(now)
 		middleware.WebEndLog(logger)
