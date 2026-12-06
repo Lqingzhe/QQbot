@@ -165,7 +165,7 @@ func main() {
 
 	Service := service.NewService(Config, eventOperator, scheduleTask, Agent)
 
-	Handler, err := handler.NewWebsocket("ws://"+Config.Handler.Websocket.Host+":"+Config.Handler.Websocket.Port+"?access_token="+Config.Handler.Websocket.Token, logger, Service)
+	Handler, err := handler.NewWebsocket(Config, logger, Service)
 	if err != nil {
 		logger.LogInitFatal(err, "handler create fail")
 	} else {

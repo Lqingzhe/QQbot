@@ -22,7 +22,8 @@ type Websocket struct {
 	service *service.Service
 }
 
-func NewWebsocket(URL string, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
+func NewWebsocket(Config *model.Config, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
+	URL := "ws://" + Config.Handler.Websocket.Host + ":" + Config.Handler.Websocket.Port + "?access_token=" + Config.Handler.Websocket.Token
 	conn, resp, err := websocket.DefaultDialer.Dial(URL, nil)
 	if err != nil {
 		if resp != nil {
@@ -32,8 +33,7 @@ func NewWebsocket(URL string, logger newlog.Logger, Service *service.Service) (n
 		}
 		return nil, newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError).SetHttpError(-1, "tcp connect error")
 	}
-	newlog.SetLabel("Lack Config To limit Channel Capacity")
-	ch := make(chan model.WebsocketMessage, 100)
+	ch := make(chan model.WebsocketMessage, Config.Handler.ChannelLength)
 	Service.SetSendCh(ch)
 	return &Websocket{
 		logger:  logger,
