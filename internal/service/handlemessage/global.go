@@ -297,6 +297,7 @@ func (o *Operator) registerOfficialOP() {
 		{
 			//heartbeat
 			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.MetaEventPos.String(), model.HeartBeatME.String()), HeartBeat(o))
+			o.operateHub.registerBasicOp(myutil.GetRoutKet(model.MetaEventPos.String(), model.LifeCycleME.String(), model.LifeCycleME_Connect.String()), LifeCycleConnect(o))
 		}
 	}
 }
