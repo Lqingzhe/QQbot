@@ -174,6 +174,8 @@ func Group(operator *Operator) Operate {
 				rawID := data["qq"].(string)
 				if rawID == "all" {
 					isAtBot = true
+					builder.WriteString(" @所有人 ")
+					break
 				}
 				id, err := strconv.Atoi(rawID)
 				if err != nil {
@@ -183,6 +185,7 @@ func Group(operator *Operator) Operate {
 				if int64(id) == event.SelfID {
 					isAtBot = true
 				}
+				builder.WriteString(" @" + rawID + " ")
 			case "image":
 				url := data["url"].(string)
 				//filename := data["file"].(string)
