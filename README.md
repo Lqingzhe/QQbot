@@ -116,7 +116,10 @@ QQbot/
 │   │   └── handlemessage/       # 具体事件处理
 │   └── tool/                    # 通用工具（包名 myutil）
 ├── docs/
-│   └── 记忆层模型.md             # 记忆评分/衰减公式说明
+│   ├── 记忆层模型.md             # 记忆评分/衰减公式说明
+│   ├── 插件开发-事件插件.md       # 事件插件开发文档
+│   ├── 插件开发-定时任务插件.md   # 定时任务插件开发文档
+│   └── 插件开发-Agent工具插件.md  # Agent 工具插件开发文档
 ├── config.yaml.example
 ├── go.mod
 └── README.md
@@ -350,14 +353,14 @@ effective_score =
 ---
 
 ## 扩展开发
+在开发之前，建议先了解以下东西：
+1. [newlog](github.com/Lqingzhe/go-common-tool/newlog.README.md)的用法
+2. [onebot11消息构建流程](./docs/onebot11消息的构建.md)
 
-- **新增事件处理器**：在 `internal/service/handlemessage/` 实现 `Operate`，并在 `Operator.registerOfficialOP` 或插件中注册对应路由 key。
-- **新增 LLM 工具**：
-  - 实现 `einotool.InvokableTool`；
-  - 通过 `Tool.RegisterTimelinessTool` / `RegisterReturnTool` 注册；
-  - 建议在 `internal/plug/agenttoolplug` 下组织。
-- **新增定时任务**：`TaskHub.RegisterScheduleTask(name, task)`。
-- **新增事件插件**：`OperateHub.RegisterOperator(key, op)`。
+实际上可以直接去`./internal/plug/.`最根部的init.go文件直接看到官方的例子，文档算是补充和详细说明
+
+- **定时任务插件**：通过 `TaskHub.RegisterScheduleTask(name, task)` 注册；详见 [定时任务插件开发](docs/插件开发-定时任务插件.md)。
+- **Agent 工具插件**：对象需实现 `einotool.InvokableTool`，通过 `Tool.RegisterTimelinessTool` / `Tool.RegisterReturnTool` 注册；详见 [Agent 工具插件开发](docs/插件开发-Agent工具插件.md)。
 
 ---
 
@@ -375,6 +378,9 @@ effective_score =
 ## 参考文档
 
 - [记忆层模型说明](docs/记忆层模型.md)
+- [事件插件开发](docs/插件开发-事件插件.md)
+- [定时任务插件开发](docs/插件开发-定时任务插件.md)
+- [Agent 工具插件开发](docs/插件开发-Agent工具插件.md)
 - [OneBot 11 协议](https://github.com/botuniverse/onebot-11)
 - [cloudwego/eino](https://github.com/cloudwego/eino)
 - [pgvector](https://github.com/pgvector/pgvector)

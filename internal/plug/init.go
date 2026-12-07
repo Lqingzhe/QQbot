@@ -15,7 +15,10 @@ import (
 
 func RegisterPlug(config *model.Config, dbContext *dao.DBContext, logger newlog.Logger) (*handlemessage.OperateHub, *service.TaskHub, *agenttool.Tool, error) {
 	eventOperator := eventplug.RegisterEventPlug(config)
-	scheduleTaskHub := scheduletaskplug.RegisterScheduleTask()
+	scheduleTaskHub, err := scheduletaskplug.RegisterScheduleTask()
+	if err != nil {
+		return nil, nil, nil, err
+	}
 	tool, err := agenttoolplug.RegisterAgentToolPlug(dbContext, logger)
 	if err != nil {
 		return nil, nil, nil, err
