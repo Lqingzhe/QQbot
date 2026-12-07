@@ -43,7 +43,7 @@ type Event struct {
 	UserID        int64         `json:"user_id"`     // 发送者 QQ 号
 	GroupID       int64         `json:"group_id"`    // 群号（群消息时存在）
 	RawMessage    string        `json:"raw_message"` // 原始消息（CQ 码字符串）
-	Font          int64         `json:"font"`        // 字体
+	TargetID      int64         `json:"target_id"`
 	Sender        Sender        `json:"sender"`      // 发送者信息
 	Message       any           `json:"message"`     // 消息内容（array 格式为 []MessageSegment，string 格式为 string）
 	MessageSeq    int64         `json:"message_seq"` // 消息序号（部分实现）

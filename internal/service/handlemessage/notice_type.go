@@ -15,6 +15,9 @@ func Poke(operator *Operator) Operate {
 		defer func() {
 			err = newerror.TranslateError(err).AddErrorTrace("handlemessage:Poke")
 		}()
+		if event.TargetID != operator.operateHub.GetSelfQQ() {
+			return nil
+		}
 		var isPrivate bool
 		if event.GroupID == 0 {
 			isPrivate = true
