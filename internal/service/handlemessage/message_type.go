@@ -46,22 +46,24 @@ func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.Websoc
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr
 		}
-		messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), true, traceID, repeatMessage, isNeedLLMConsume)
-		err = commondao.Set(ctx, o.dbContext, messageDao)
-		if newerror.WhetherInterrupt(err, &finalErr) {
-			return traceID, finalErr
+		if repeatMessage != "" {
+			messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), true, traceID, repeatMessage, isNeedLLMConsume)
+			err = commondao.Set(ctx, o.dbContext, messageDao)
+			if newerror.WhetherInterrupt(err, &finalErr) {
+				return traceID, finalErr
+			}
+			var data []byte
+			var err2 error
+			if isPrivate {
+				data, err2 = sonic.Marshal(myutil.MakePrivateMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
+			} else {
+				data, err2 = sonic.Marshal(myutil.MakeGroupMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
+			}
+			if err2 != nil {
+				return traceID, newerror.MakeError(newerror.CodeInternalError, err2, newerror.LevelError)
+			}
+			sendCh <- myutil.MakeTextWebsocketMessage(data)
 		}
-		var data []byte
-		var err2 error
-		if isPrivate {
-			data, err2 = sonic.Marshal(myutil.MakePrivateMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
-		} else {
-			data, err2 = sonic.Marshal(myutil.MakeGroupMessage(sessionID, traceID, []*model.MessageSegment{messageSegment}))
-		}
-		if err2 != nil {
-			return traceID, newerror.MakeError(newerror.CodeInternalError, err2, newerror.LevelError)
-		}
-		sendCh <- myutil.MakeTextWebsocketMessage(data)
 		return traceID, finalErr
 	}
 }

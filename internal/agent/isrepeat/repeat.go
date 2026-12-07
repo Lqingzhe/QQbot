@@ -45,6 +45,7 @@ func (i *RepeatModel) IsNeedRepeat(ctx context.Context, message []*schema.Messag
 	defer func() {
 		err = newerror.TranslateError(err).AddErrorTrace("repeat:IsNeedRepeat")
 	}()
+	message = append([]*schema.Message{schema.SystemMessage(i.Config.Agent.Repeat.JudgeRepeatPrompt)}, message...)
 	outMessage, err := i.MainModel.Generate(ctx, message)
 	if err != nil {
 		if i.SpareModel != nil {
