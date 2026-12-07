@@ -6,6 +6,7 @@ import (
 	"qqbot/internal/agent"
 	"qqbot/internal/agent/chatllm"
 	"qqbot/internal/agent/embedding"
+	"qqbot/internal/agent/isrepeat"
 	"qqbot/internal/agent/memory"
 	"qqbot/internal/config"
 	"qqbot/internal/dao"
@@ -155,7 +156,13 @@ func main() {
 		logger.LogInitInfo("memoryManager create success")
 	}
 
-	Agent := agent.NewAgent(Config, logger, snowflakeNode, chatLLM, embeddingModel, memoryManager, dbContext)
+	judgeRepeat, err := isrepeat.NewRepeatModel(Config)
+	if err != nil {
+		logger.LogInitFatal(err, "isRepeatModel create fail")
+	} else {
+		logger.LogInitInfo("isRepeatModel create success")
+	}
+	Agent := agent.NewAgent(Config, logger, dbContext, snowflakeNode, chatLLM, embeddingModel, memoryManager, judgeRepeat)
 	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, logger, Config, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")

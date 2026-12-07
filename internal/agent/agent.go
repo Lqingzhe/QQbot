@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"qqbot/internal/agent/chatllm"
 	"qqbot/internal/agent/embedding"
+	"qqbot/internal/agent/isrepeat"
 	"qqbot/internal/agent/memory"
 	"qqbot/internal/dao"
 	chatcache "qqbot/internal/dao/chatcontextcache"
@@ -32,24 +33,26 @@ import (
 //}
 
 type Agent struct {
-	Config    *model.Config
-	Logger    newlog.Logger
-	Snowflake *snowflake.Node
-	DBContext *dao.DBContext
-	ChatLLM   *chatllm.LLM
-	Embedding *embedding.EmbeddingModel
-	Memory    *memory.MemoryManager
+	Config      *model.Config
+	Logger      newlog.Logger
+	Snowflake   *snowflake.Node
+	DBContext   *dao.DBContext
+	ChatLLM     *chatllm.LLM
+	Embedding   *embedding.EmbeddingModel
+	Memory      *memory.MemoryManager
+	JudgeRepeat *isrepeat.RepeatModel
 }
 
-func NewAgent(config *model.Config, logger newlog.Logger, snowFlake *snowflake.Node, chatLLM *chatllm.LLM, embedding *embedding.EmbeddingModel, memoryManager *memory.MemoryManager, dbContext *dao.DBContext) *Agent {
+func NewAgent(config *model.Config, logger newlog.Logger, dbContext *dao.DBContext, snowFlake *snowflake.Node, chatLLM *chatllm.LLM, embedding *embedding.EmbeddingModel, memoryManager *memory.MemoryManager, isRepeat *isrepeat.RepeatModel) *Agent {
 	return &Agent{
-		Config:    config,
-		Logger:    logger,
-		Snowflake: snowFlake,
-		DBContext: dbContext,
-		ChatLLM:   chatLLM,
-		Embedding: embedding,
-		Memory:    memoryManager,
+		Config:      config,
+		Logger:      logger,
+		Snowflake:   snowFlake,
+		DBContext:   dbContext,
+		ChatLLM:     chatLLM,
+		Embedding:   embedding,
+		Memory:      memoryManager,
+		JudgeRepeat: isRepeat,
 	}
 }
 
@@ -166,10 +169,12 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 	messageContext = append(messageContext, schema.UserMessage(message))
 	rawMessageLen := len(messageContext)
 	//判断是否需要回复
-	newlog.SetLabel(newlog.LackCode)
 	isNeedReply := true
 	if !isMustReply {
-		//模型判断是否回复
+		isNeedReply, err = i.JudgeRepeat.IsNeedRepeat(ctx, messageContext)
+		if newerror.WhetherInterrupt(err, &finalErr) {
+			return "", finalErr
+		}
 	}
 	//处理消息回复的逻辑
 	if isMustReply || isNeedReply {

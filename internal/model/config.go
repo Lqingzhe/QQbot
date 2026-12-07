@@ -67,6 +67,7 @@ type AgentConfig struct {
 	ChatLLM   ChatLLMConfig   `yaml:"chatLLM"`
 	Embedding EmbeddingConfig `yaml:"embedding"`
 	Memory    MemoryConfig    `yaml:"memory"`
+	Repeat    RepeatConfig    `yaml:"repeat"`
 }
 type ChatLLMConfig struct {
 	URL             string `yaml:"url"`
@@ -87,11 +88,27 @@ type EmbeddingConfig struct {
 	HttpTimeout time.Duration `yaml:"httpTimeout"`
 }
 type MemoryConfig struct {
+	URL            string `yaml:"url"`
+	APIKey         string `yaml:"apiKey"`
+	ModelName      string `yaml:"modelName"`
+	SpareURL       string `yaml:"spareURL"`
+	SpareAPIKey    string `yaml:"spareAPIKey"`
+	SpareModelName string `yaml:"spareModelName"`
 	CompressPrompt string `yaml:"compressPrompt"`
 	DistillPrompt  string `yaml:"distillPrompt"`
 	//MaxThinkStep        int64
 	DeadlingChooseScore float64 `yaml:"deadlingChooseScore"`
 	TimeoutScore        float64 `yaml:"timeoutScore"`
+}
+type RepeatConfig struct {
+	URL                 string  `yaml:"url"`
+	APIKey              string  `yaml:"apiKey"`
+	ModelName           string  `yaml:"modelName"`
+	SpareURL            string  `yaml:"spareURL"`
+	SpareAPIKey         string  `yaml:"spareAPIKey"`
+	SpareModelName      string  `yaml:"spareModelName"`
+	JudgeRepeatPrompt   string  `yaml:"judgeRepeatPrompt"`
+	DeadlingRepeatScore float64 `yaml:"deadlingRepeatScore"`
 }
 
 type Responser struct {

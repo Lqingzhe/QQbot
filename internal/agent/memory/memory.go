@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"qqbot/internal/dao"
 	"qqbot/internal/model"
-	until "qqbot/internal/tool"
+	"qqbot/internal/tool"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
@@ -24,13 +24,13 @@ type MemoryManager struct {
 }
 
 func NewMemoryManager(Config *model.Config, logger newlog.Logger, dbContext *dao.DBContext) (*MemoryManager, error) {
-	mainModel, err := until.NewModel(Config.Agent.ChatLLM.URL, Config.Agent.ChatLLM.APIKey, Config.Agent.ChatLLM.ModelName)
+	mainModel, err := myutil.NewModel(Config.Agent.Memory.URL, Config.Agent.Memory.APIKey, Config.Agent.Memory.ModelName)
 	if err != nil {
 		return nil, err
 	}
 	var spareModel *openai.Client
 	if Config.Agent.ChatLLM.SpareURL != "" {
-		spareModel, err = until.NewModel(Config.Agent.ChatLLM.SpareURL, Config.Agent.ChatLLM.SpareAPIKey, Config.Agent.ChatLLM.SpareModelName)
+		spareModel, err = myutil.NewModel(Config.Agent.Memory.SpareURL, Config.Agent.Memory.SpareAPIKey, Config.Agent.Memory.SpareModelName)
 		if err != nil {
 			return nil, err
 		}
@@ -46,6 +46,9 @@ func NewMemoryManager(Config *model.Config, logger newlog.Logger, dbContext *dao
 }
 
 func (m *MemoryManager) Compress(ctx context.Context, message []*schema.Message) (newHistory []*schema.Message, err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("memory:Compress")
+	}()
 	message = append([]*schema.Message{schema.SystemMessage(m.Config.Agent.Memory.CompressPrompt)}, message...)
 	outMessage, err := m.MainModel.Generate(ctx, message)
 	if err != nil {

@@ -32,6 +32,9 @@ func NewEmbeddingModel(config *model.Config) (*EmbeddingModel, error) {
 }
 
 func (i *EmbeddingModel) StringToVector(ctx context.Context, strings []string) (vectors [][]float64, err error) {
+	defer func() {
+		err = newerror.TranslateError(err).AddErrorTrace("embedding:StringToVector")
+	}()
 	vectors, err = i.Model.EmbedStrings(ctx, strings)
 	if err != nil {
 		return nil, newerror.MakeError(newerror.CodeThirdPartyError, err, newerror.LevelError)
