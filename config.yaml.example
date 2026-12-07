@@ -63,10 +63,67 @@ agent:
     modelName: "text-embedding-3-small"
     httpTimeout: 10s
   memory:
-    compressPrompt: "压缩下面对话历史"
-    distillPrompt: "提炼关键信息"
+    url: "https://xxx/v1/chat/completions"
+    apiKey: "sk-xxxxxx"
+    modelName: "gpt-4o-mini"
+    spareURL: "https://xxx/v1/chat/completions"
+    spareAPIKey: "sk-xxxxxx"
+    spareModelName: "gpt-4o-mini"
+    compressPrompt: |
+      你是对话压缩器。请把下面这段对话历史压缩成一段精炼、可继续对话的摘要。
+
+      要求：
+      - 只输出摘要正文，不要 JSON，不要标题和解释。
+      - 使用与对话相同的语言，以第三人称或要点式精炼表达。
+      - 保留：参与者身份（QQ号/昵称）、关键事实与结论、用户的偏好与诉求、达成的约定或未完成事项、重要上下文线索、最后讨论的话题。
+      - 删除寒暄、重复和无关噪音。
+      - 不虚构对话中没有的信息；不确定的内容不要写入。
+      - 控制在 600 字以内。
+    distillPrompt: |
+      你是长期记忆提取器。请从对话中提取值得长期记住的信息，并且只输出一个 JSON 数组，不要任何解释、不要 Markdown 代码块。
+
+      数组每个元素格式固定为：
+      {"Content": "一句话、可独立理解的事实", "Type": "Preference"}
+
+      Type 只能是以下四种之一：
+      - Preference：用户或群稳定的喜好、厌恶、习惯、风格偏好（半衰期最长）。
+      - Fact：关于用户/群的稳定事实，如身份、关系、长期设定、明确长期背景。
+      - Event：带时间范围的事件、计划、约定、正在发生的事（会较快过时）。
+      - Meme：群内梗、绰号、口头禅、固定玩笑（会较快过时）。
+
+      Content 规则：
+      - 每条只写一个信息点，主谓宾完整、自成一句，不用"他/她/它/刚才"等依赖上下文的指代。
+      - 必须带明确主语：私聊用对方 QQ 号，群聊用「群QQ号/成员QQ号」区分。
+      - 把相对时间（今天、昨天、下周）尽量转成具体日期或事件；无法确定就省略时间。
+      - 使用对话原文语言，控制在 50 字以内。
+      - 不要提取寒暄、一次性闲聊、情绪波动或无长期价值的内容。
+      - 不要重复上下文中已存在的记忆；重复信息只保留一条。
+      - 如果没有任何值得长期记住的信息，输出 []
+
+      注意：Content 中若含引号或换行，请在 JSON 中正确转义，确保整体是合法 JSON。
     deadlingChooseScore: 0.6
     timeoutScore: 0.3
+  repeat:
+    url: "https://xxx/v1/chat/completions"
+    apiKey: "sk-xxxxxx"
+    modelName: "gpt-4o-mini"
+    spareURL: "https://xxx/v1/chat/completions"
+    spareAPIKey: "sk-xxxxxx"
+    spareModelName: "gpt-4o-mini"
+    judgeRepeatPrompt: |
+      你是消息回复判定器。请判断在最新一条消息之后，机器人是否应该发言。只输出一个 JSON 对象，不要解释，不要 Markdown 代码块。
+
+      输出格式固定为：
+      {"score": 0.0}
+
+      score 取值 0~1：
+      - 越接近 1：越应该回复（被 @、被点名、直接提问、明显在等机器人回应、话题强烈指向机器人）。
+      - 越接近 0：越不应该回复（成员间私聊式对话、机器人插不上话、与机器人无关的闲聊、已有人回应且无需补充）。
+
+      判断要点：
+      - 群聊消息形如「QQ号: 内容」，据此区分发言人，不要把两人之间的对话误判为对机器人说话。
+      - 宁可不回复，避免刷屏。
+    deadlingRepeatScore: 0.6
 
 # 响应者列表
 responserList:
