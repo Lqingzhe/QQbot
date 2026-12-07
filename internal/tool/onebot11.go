@@ -75,7 +75,7 @@ func MakeGroupMessage(groupID int64, requestID string, message []*model.MessageS
 	}
 }
 
-func MakeSetGroupBanMessage(goalUserID int64, groupID int64, banTimeSecond int64) model.Message {
+func MakeSetGroupBanMessage(goalUserID int64, groupID int64, requestID string, banTimeSecond int64) model.Message {
 	if banTimeSecond <= 0 {
 		banTimeSecond = 1
 	}
@@ -86,9 +86,10 @@ func MakeSetGroupBanMessage(goalUserID int64, groupID int64, banTimeSecond int64
 			"user_id":  goalUserID,
 			"duration": banTimeSecond,
 		},
+		Echo: requestID,
 	}
 }
-func MakeReleaseGroupBanMessage(goalUserID int64, groupID int64) model.Message {
+func MakeReleaseGroupBanMessage(goalUserID int64, groupID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_ban",
 		Params: map[string]any{
@@ -96,27 +97,30 @@ func MakeReleaseGroupBanMessage(goalUserID int64, groupID int64) model.Message {
 			"user_id":  goalUserID,
 			"duration": 0,
 		},
+		Echo: requestID,
 	}
 }
-func MakeSetGroupWholeBan(groupID int64) model.Message {
+func MakeSetGroupWholeBan(groupID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_whole_ban",
 		Params: map[string]any{
 			"group_id": groupID,
 			"enable":   true,
 		},
+		Echo: requestID,
 	}
 }
-func MakeReleaseGroupWholeBan(groupID int64) model.Message {
+func MakeReleaseGroupWholeBan(groupID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_whole_ban",
 		Params: map[string]any{
 			"group_id": groupID,
 			"enable":   false,
 		},
+		Echo: requestID,
 	}
 }
-func MakeGroupKick(groupID int64, goalUserID int64, rejectAddRequest bool) model.Message {
+func MakeGroupKick(groupID int64, goalUserID int64, requestID string, rejectAddRequest bool) model.Message {
 	return model.Message{
 		Action: "set_group_kick",
 		Params: map[string]any{
@@ -124,9 +128,10 @@ func MakeGroupKick(groupID int64, goalUserID int64, rejectAddRequest bool) model
 			"user_id":            goalUserID,
 			"reject_add_request": rejectAddRequest,
 		},
+		Echo: requestID,
 	}
 }
-func MakeSetGroupAdmin(groupID int64, goalUserID int64) model.Message {
+func MakeSetGroupAdmin(groupID int64, goalUserID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_admin",
 		Params: map[string]any{
@@ -134,9 +139,10 @@ func MakeSetGroupAdmin(groupID int64, goalUserID int64) model.Message {
 			"user_id":  goalUserID,
 			"enable":   true,
 		},
+		Echo: requestID,
 	}
 }
-func MakeRemoveGroupAdmin(groupID int64, goalUserID int64) model.Message {
+func MakeRemoveGroupAdmin(groupID int64, goalUserID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_admin",
 		Params: map[string]any{
@@ -144,9 +150,10 @@ func MakeRemoveGroupAdmin(groupID int64, goalUserID int64) model.Message {
 			"user_id":  goalUserID,
 			"enable":   false,
 		},
+		Echo: requestID,
 	}
 }
-func MakeSetGroupCard(groupID int64, goalUserID int64, cardContent string) model.Message {
+func MakeSetGroupCard(groupID int64, goalUserID int64, requestID string, cardContent string) model.Message {
 	return model.Message{
 		Action: "set_group_card",
 		Params: map[string]any{
@@ -154,10 +161,11 @@ func MakeSetGroupCard(groupID int64, goalUserID int64, cardContent string) model
 			"user_id":  goalUserID,
 			"card":     cardContent,
 		},
+		Echo: requestID,
 	}
 }
 
-func MakeReleaseGroupCard(groupID int64, goalUserID int64) model.Message {
+func MakeReleaseGroupCard(groupID int64, goalUserID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_card",
 		Params: map[string]any{
@@ -165,36 +173,40 @@ func MakeReleaseGroupCard(groupID int64, goalUserID int64) model.Message {
 			"user_id":  goalUserID,
 			"card":     "",
 		},
+		Echo: requestID,
 	}
 }
-func MakeSetGroupName(groupID int64, groupName string) model.Message {
+func MakeSetGroupName(groupID int64, groupName string, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_name",
 		Params: map[string]any{
 			"group_id":   groupID,
 			"group_name": groupName,
 		},
+		Echo: requestID,
 	}
 }
-func MakeLeaveGroup(groupID int64) model.Message {
+func MakeLeaveGroup(groupID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_leave",
 		Params: map[string]any{
 			"group_id":   groupID,
 			"is_dismiss": false,
 		},
+		Echo: requestID,
 	}
 }
-func MakeDisbandGroup(groupID int64) model.Message {
+func MakeDisbandGroup(groupID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_leave",
 		Params: map[string]any{
 			"group_id":   groupID,
 			"is_dismiss": true,
 		},
+		Echo: requestID,
 	}
 }
-func MakeSetGroupSpecialTitle(groupID int64, goalUserID int64, title string, durationSec int64) model.Message {
+func MakeSetGroupSpecialTitle(groupID int64, goalUserID int64, requestID string, title string, durationSec int64) model.Message {
 	if durationSec <= 0 {
 		durationSec = -1
 	}
@@ -206,9 +218,10 @@ func MakeSetGroupSpecialTitle(groupID int64, goalUserID int64, title string, dur
 			"special_title": title,
 			"duration":      durationSec,
 		},
+		Echo: requestID,
 	}
 }
-func MakeLeaveGroupSpecialTitle(groupID int64, goalUserID int64) model.Message {
+func MakeLeaveGroupSpecialTitle(groupID int64, goalUserID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "set_group_special_title",
 		Params: map[string]any{
@@ -216,6 +229,7 @@ func MakeLeaveGroupSpecialTitle(groupID int64, goalUserID int64) model.Message {
 			"user_id":       goalUserID,
 			"special_title": "",
 		},
+		Echo: requestID,
 	}
 }
 func MakeSetGroupAddRequest(flag string, subType model.SubType, approve bool, reason string) model.Message {
@@ -241,28 +255,31 @@ func MakeFriendAddRequest(flag string, approve bool) model.Message {
 		},
 	}
 }
-func MakeSetFriendRemark(goalUserID int64, remark string) model.Message {
+func MakeSetFriendRemark(goalUserID int64, requestID string, remark string) model.Message {
 	return model.Message{
 		Action: "set_friend_remark",
 		Params: map[string]any{
 			"user_id": goalUserID,
 			"remark":  remark,
 		},
+		Echo: requestID,
 	}
 }
-func MakeDeleteMessage(messageID int64) model.Message {
+func MakeDeleteMessage(messageID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "delete_message",
 		Params: map[string]any{
 			"message_id": messageID,
 		},
+		Echo: requestID,
 	}
 }
-func MakeGetMessage(messageID int64) model.Message {
+func MakeGetMessage(messageID int64, requestID string) model.Message {
 	return model.Message{
 		Action: "get_message",
 		Params: map[string]any{
 			"message_id": messageID,
 		},
+		Echo: requestID,
 	}
 }
