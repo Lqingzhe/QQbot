@@ -202,6 +202,7 @@ func (o *Operator) SayBye(conn *websocket.Conn) {
 func (o *Operator) HandleApiRequest(ctx context.Context, messageID int64, requestID string) {
 	go func() {
 		if messageID == 0 {
+			o.logger.AddOperation("API响应").AddTraceID(requestID).AddLevel(newerror.LevelInfo).Log()
 			return
 		}
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
