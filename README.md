@@ -354,7 +354,7 @@ effective_score =
 
 ## 扩展开发
 在开发之前，建议先了解以下东西：
-1. [newlog](github.com/Lqingzhe/go-common-tool/newlog.README.md)的用法
+1. [newlog]([github.com/Lqingzhe/go-common-tool/newlog.README.md](https://github.com/Lqingzhe/go-common-tool/blob/master/log/README.md))的用法
 2. [onebot11消息构建流程](./docs/onebot11消息的构建.md)
 
 实际上可以直接去`./internal/plug/.`最根部的init.go文件直接看到官方的例子，文档算是补充和详细说明
