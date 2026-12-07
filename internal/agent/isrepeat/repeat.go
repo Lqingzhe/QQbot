@@ -7,7 +7,6 @@ import (
 	myutil "qqbot/internal/tool"
 
 	newerror "github.com/Lqingzhe/go-common-tool/error"
-	newlog "github.com/Lqingzhe/go-common-tool/log"
 	jsonrepair "github.com/RealAlexandreAI/json-repair"
 	"github.com/bytedance/sonic"
 	"github.com/cloudwego/eino-ext/libs/acl/openai"
@@ -70,7 +69,6 @@ func (i *RepeatModel) outMessageToRepeatScore(message *schema.Message) (float64,
 	data := struct {
 		Score float64 `json:"score"`
 	}{}
-	newlog.LogBluef("IsRepeatOutMessage: %s", true, message.Content)
 	err := sonic.Unmarshal([]byte(message.Content), &data)
 	if err != nil {
 		//降级，尝试修复
