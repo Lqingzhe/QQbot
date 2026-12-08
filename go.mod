@@ -3,7 +3,7 @@ module qqbot
 go 1.27.0
 
 require (
-	github.com/Lqingzhe/go-common-tool v0.0.7
+	github.com/Lqingzhe/go-common-tool v0.0.8
 	github.com/RealAlexandreAI/json-repair v0.0.19
 	github.com/bwmarrin/snowflake v0.3.0
 	github.com/bytedance/sonic v1.15.4
