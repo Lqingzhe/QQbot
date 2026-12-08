@@ -21,11 +21,11 @@ type TaskHub struct {
 	mutex    sync.Mutex
 }
 
-func (t *TaskHub) Do(Config *model.Config, logger newlog.Logger, sendCh chan model.WebsocketMessage) {
+func (t *TaskHub) Do(ctx context.Context, Config *model.Config, logger newlog.Logger, sendCh chan model.WebsocketMessage) {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
 	for taskName, task := range t.taskInfo {
-		ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := context.WithCancel(ctx)
 		go task(ctx, Config, logger, sendCh)
 		t.ctxHub[taskName] = cancel
 	}

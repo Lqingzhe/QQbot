@@ -3,12 +3,13 @@ package handler
 import (
 	"context"
 	"errors"
-	"fmt"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
 	"qqbot/internal/service"
+	"time"
 	"uuid"
 
+	"github.com/Lqingzhe/go-common-tool/closer"
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/gorilla/websocket"
@@ -55,7 +56,7 @@ func (h *Websocket) Close() error {
 	}
 	return h.conn.Close()
 }
-func (h *Websocket) Run() {
+func (h *Websocket) Run(ctx context.Context, Closer *closer.Manager) {
 	if h.conn == nil {
 		h.logger.AddOperation("handler websocket").
 			AddError(errors.New("connect is nil"), newerror.CodeInternalError).
@@ -77,7 +78,7 @@ func (h *Websocket) Run() {
 			Log()
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	h.cancel = cancel
 	defer cancel()
 	errCh := make(chan error, 100)
@@ -106,11 +107,18 @@ func (h *Websocket) Run() {
 			}
 		}
 	}()
-	go h.Write(ctx, errCh)
-	go h.Read(ctx, errCh)
-	fmt.Scanln()
+	Closer.Add()
+	go h.Write(ctx, Closer, errCh)
+	Closer.Add()
+	go h.Read(ctx, Closer, errCh)
+	Closer.Wait()
 }
-func (h *Websocket) Write(ctx context.Context, errCh chan error) {
+func (h *Websocket) Write(ctx context.Context, Closer *closer.Manager, errCh chan error) {
+	defer Closer.Done()
+	defer func() {
+		time.Sleep(time.Second)
+		h.Close()
+	}()
 	defer h.logger.AddOperation("handler websocket write exit").AddLevel(newerror.LevelInfo).Log()
 	defer h.service.SayBye(h.conn)
 	h.service.SayHello(h.conn)
@@ -127,7 +135,8 @@ func (h *Websocket) Write(ctx context.Context, errCh chan error) {
 		}
 	}
 }
-func (h *Websocket) Read(ctx context.Context, errCh chan error) {
+func (h *Websocket) Read(ctx context.Context, Closer *closer.Manager, errCh chan error) {
+	defer Closer.Done()
 	defer h.logger.AddOperation("handler websocket read exit").AddLevel(newerror.LevelInfo).Log()
 	for {
 		messageType, message, err := h.conn.ReadMessage()
@@ -137,7 +146,6 @@ func (h *Websocket) Read(ctx context.Context, errCh chan error) {
 				return
 			default:
 				errCh <- newerror.MakeError(newerror.CodeWebSocketReadError, err, newerror.LevelError)
-				h.Close()
 				return
 			}
 		}

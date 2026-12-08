@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"qqbot/internal/agent"
@@ -16,6 +17,7 @@ import (
 	"qqbot/internal/service/handlemessage"
 	"time"
 
+	"github.com/Lqingzhe/go-common-tool/closer"
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/bwmarrin/snowflake"
@@ -23,6 +25,10 @@ import (
 
 func main() {
 	newlog.SetDebugModel()
+
+	Closer:=closer.NewManager()
+
+	ctx, cancel := context.WithCancel(context.Background())
 
 	Config, err := config.GetConfig("./config.yaml")
 	if err != nil {
@@ -111,9 +117,14 @@ func main() {
 		logger.LogInitInfo("handler create success")
 	}
 
-	Service.Run(Config, logger)
-	Handler.Run()
+	go Service.Run(ctx,Closer,Config, logger)
+	go Handler.Run(ctx,Closer)
 
-	fmt.Scanln() //回车触发优雅退出
+	go func(){
+		fmt.Scanln()
+		Closer.Close()
+	}()//依旧通过终端的换行触发退出
+
+	Closer.WaitAll(cancel)
 
 }
