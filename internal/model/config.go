@@ -98,7 +98,7 @@ type MemoryConfig struct {
 	CompressPrompt string `yaml:"compressPrompt"`
 	DistillPrompt  string `yaml:"distillPrompt"`
 	//MaxThinkStep        int64
-	DeadlingChooseScore float64 `yaml:"deadlingChooseScore"`
+	DeadlineChooseScore float64 `yaml:"deadlineChooseScore"`
 	TimeoutScore        float64 `yaml:"timeoutScore"`
 }
 type RepeatConfig struct {
@@ -109,7 +109,7 @@ type RepeatConfig struct {
 	SpareAPIKey         string  `yaml:"spareAPIKey"`
 	SpareModelName      string  `yaml:"spareModelName"`
 	JudgeRepeatPrompt   string  `yaml:"judgeRepeatPrompt"`
-	DeadlingRepeatScore float64 `yaml:"deadlingRepeatScore"`
+	DeadlineRepeatScore float64 `yaml:"deadlineRepeatScore"`
 }
 
 type Responser struct {

@@ -9,12 +9,14 @@ import (
 	"qqbot/internal/agent/embedding"
 	"qqbot/internal/agent/isrepeat"
 	"qqbot/internal/agent/memory"
+	"qqbot/internal/api"
 	"qqbot/internal/config"
 	"qqbot/internal/dao"
 	"qqbot/internal/handler"
 	"qqbot/internal/plug"
-	"qqbot/internal/service"
-	"qqbot/internal/service/handlemessage"
+	"qqbot/internal/service/qqbotservice"
+	"qqbot/internal/service/qqbotservice/handlemessage"
+	"qqbot/internal/service/webcontrol"
 	"time"
 
 	"github.com/Lqingzhe/go-common-tool/closer"
@@ -108,7 +110,8 @@ func main() {
 		logger.LogInitInfo("handlemessage create success")
 	}
 
-	Service := service.NewService(Config, Closer, eventOperator, scheduleTask, Agent)
+	Service := qqbotservice.NewService(Config, Closer, eventOperator, scheduleTask, Agent)
+	WebManager := webcontrol.NewControl(Config, Closer, Service)
 
 	Handler, err := handler.NewWebsocket(Config, Closer, logger, Service)
 	if err != nil {
@@ -117,8 +120,11 @@ func main() {
 		logger.LogInitInfo("handler create success")
 	}
 
+	WebControlApi := api.NewWebControl(Config, Closer, logger)
+
 	go Service.Run(ctx, Config, logger)
 	go Handler.Run(ctx)
+	go WebControlApi.Run(ctx, WebManager)
 
 	go func() {
 		fmt.Scanln()

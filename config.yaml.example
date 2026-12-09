@@ -102,7 +102,7 @@ agent:
       - 如果没有任何值得长期记住的信息，输出 []
 
       注意：Content 中若含引号或换行，请在 JSON 中正确转义，确保整体是合法 JSON。
-    deadlingChooseScore: 0.6
+    deadlineChooseScore: 0.6
     timeoutScore: 0.3
   repeat:
     url: "https://xxx/v1/chat/completions"
@@ -124,7 +124,7 @@ agent:
       判断要点：
       - 群聊消息形如「QQ号: 内容」，据此区分发言人，不要把两人之间的对话误判为对机器人说话。
       - 宁可不回复，避免刷屏。
-    deadlingRepeatScore: 0.6
+    deadlineRepeatScore: 0.6
 
 # 响应者列表
 responserList:

@@ -192,7 +192,7 @@ func (i *Agent) Chat(ctx context.Context, message string, sessionID int64, isPri
 			memoryContext := make([]*schema.Message, 0, len(memoryInfo.GotInfo)/2)
 			unUsefulMemory := make([]*model.MemoryModel, 0, len(memoryInfo.GotInfo)/2)
 			for _, data := range memoryInfo.GotInfo {
-				if score := until.WhetherChooseMemory(data.VectorSimilarity, data.TypeBaseWeight, memory.TypeBaseWeight(data.TypeBaseWeight).DecayRate(), data.UpdatedAt, data.CatchTimes); score > i.Config.Agent.Memory.DeadlingChooseScore {
+				if score := until.WhetherChooseMemory(data.VectorSimilarity, data.TypeBaseWeight, memory.TypeBaseWeight(data.TypeBaseWeight).DecayRate(), data.UpdatedAt, data.CatchTimes); score > i.Config.Agent.Memory.DeadlineChooseScore {
 					memoryCount++
 					memoryContext = append(memoryContext, schema.SystemMessage(data.Content))
 					data.CatchTimes++

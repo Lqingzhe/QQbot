@@ -63,7 +63,7 @@ func (i *RepeatModel) IsNeedRepeat(ctx context.Context, message []*schema.Messag
 	if newerror.WhetherInterrupt(err, &err) {
 		return false, err
 	}
-	return score >= i.Config.Agent.Repeat.DeadlingRepeatScore, err
+	return score >= i.Config.Agent.Repeat.DeadlineRepeatScore, err
 }
 
 func (i *RepeatModel) outMessageToRepeatScore(message *schema.Message) (float64, error) {

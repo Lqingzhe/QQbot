@@ -259,7 +259,7 @@ agent:
       你是对话压缩器……
     distillPrompt: |
       你是长期记忆提取器，只输出 JSON 数组……
-    deadlingChooseScore: 0.6         # 记忆有效分阈值（0-1，根据公式得到的分数的筛选标准，越高越严）
+    deadlineChooseScore: 0.6         # 记忆有效分阈值（0-1，根据公式得到的分数的筛选标准，越高越严）
     timeoutScore: 0.3                # 记忆淘汰分阈值（0-1，低于这个值的记忆会被删除）
 
 # 允许响应的会话列表
@@ -272,16 +272,16 @@ responserList:
 
 ### 关键字段说明
 
-| 字段 | 说明 |
-|------|------|
-| `handler.websocket.*` | 连接 NapCat 正向 WS 的地址与 access token |
-| `service.selfQQ` | 机器人 QQ，用于区分「自己发送」和「用户发送」 |
-| `service.timeoutSec` | 单条事件处理超时；超时会导致该次处理失败 |
-| `agent.chatLLM.url` | OpenAI 兼容 BaseURL，**不要**带 `/chat/completions` |
-| `agent.embedding.url` | OpenAI 兼容 BaseURL，**不要**带 `/embeddings` |
-| `agent.memory.deadlingChooseScore` | 记忆被采纳的分数下限 |
-| `agent.memory.timeoutScore` | 记忆被判定过期并清理的分数上限 |
-| `responserList` | 私聊按 QQ 号、群聊按群号开启；不在此列表的会话会被忽略 |
+| 字段                               | 说明 |
+|------------------------------------|------|
+| `handler.websocket.*`              | 连接 NapCat 正向 WS 的地址与 access token |
+| `service.selfQQ`                   | 机器人 QQ，用于区分「自己发送」和「用户发送」 |
+| `service.timeoutSec`               | 单条事件处理超时；超时会导致该次处理失败 |
+| `agent.chatLLM.url`                | OpenAI 兼容 BaseURL，**不要**带 `/chat/completions` |
+| `agent.embedding.url`              | OpenAI 兼容 BaseURL，**不要**带 `/embeddings` |
+| `agent.memory.deadlineChooseScore` | 记忆被采纳的分数下限 |
+| `agent.memory.timeoutScore`        | 记忆被判定过期并清理的分数上限 |
+| `responserList`                    | 私聊按 QQ 号、群聊按群号开启；不在此列表的会话会被忽略 |
 
 > `config.yaml` 已被 `.gitignore` 忽略，请勿提交真实密钥。
 
@@ -328,7 +328,7 @@ effective_score =
 | Meme | 0.7 | 0.35 | ~2 天 |
 | Unknown | 0.5 | 0.35 | ~2 天 |
 
-- 高于 `deadlingChooseScore` 的记忆注入上下文，并累加 `catch_times`；
+- 高于 `deadlineChooseScore` 的记忆注入上下文，并累加 `catch_times`；
 - 低于 `timeoutScore` 的记忆异步清理。
 
 详细推导见 [记忆层模型.md](docs/记忆层模型.md)。
