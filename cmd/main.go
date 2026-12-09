@@ -26,7 +26,7 @@ import (
 func main() {
 	newlog.SetDebugModel()
 
-	Closer:=closer.NewManager()
+	Closer := closer.NewManager()
 
 	ctx, cancel := context.WithCancel(context.Background())
 
@@ -108,22 +108,22 @@ func main() {
 		logger.LogInitInfo("handlemessage create success")
 	}
 
-	Service := service.NewService(Config, eventOperator, scheduleTask, Agent)
+	Service := service.NewService(Config, Closer, eventOperator, scheduleTask, Agent)
 
-	Handler, err := handler.NewWebsocket(Config, logger, Service)
+	Handler, err := handler.NewWebsocket(Config, Closer, logger, Service)
 	if err != nil {
 		logger.LogInitFatal(err, "handler create fail")
 	} else {
 		logger.LogInitInfo("handler create success")
 	}
 
-	go Service.Run(ctx,Closer,Config, logger)
-	go Handler.Run(ctx,Closer)
+	go Service.Run(ctx, Config, logger)
+	go Handler.Run(ctx)
 
-	go func(){
+	go func() {
 		fmt.Scanln()
 		Closer.Close()
-	}()//依旧通过终端的换行触发退出
+	}() //依旧通过终端的换行触发退出
 
 	Closer.WaitAll(cancel)
 

@@ -17,13 +17,14 @@ import (
 
 type Websocket struct {
 	logger  newlog.Logger
+	Closer  *closer.Manager
 	conn    *websocket.Conn
 	cancel  context.CancelFunc
 	SendCh  chan model.WebsocketMessage
 	service *service.Service
 }
 
-func NewWebsocket(Config *model.Config, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
+func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
 	URL := "ws://" + Config.Handler.Websocket.Host + ":" + Config.Handler.Websocket.Port + "?access_token=" + Config.Handler.Websocket.Token
 	conn, resp, err := websocket.DefaultDialer.Dial(URL, nil)
 	if err != nil {
@@ -38,6 +39,7 @@ func NewWebsocket(Config *model.Config, logger newlog.Logger, Service *service.S
 	Service.SetSendCh(ch)
 	return &Websocket{
 		logger:  logger,
+		Closer:  Closer,
 		conn:    conn,
 		SendCh:  ch,
 		service: Service,
@@ -56,7 +58,7 @@ func (h *Websocket) Close() error {
 	}
 	return h.conn.Close()
 }
-func (h *Websocket) Run(ctx context.Context, Closer *closer.Manager) {
+func (h *Websocket) Run(ctx context.Context) {
 	if h.conn == nil {
 		h.logger.AddOperation("handler websocket").
 			AddError(errors.New("connect is nil"), newerror.CodeInternalError).
@@ -107,14 +109,14 @@ func (h *Websocket) Run(ctx context.Context, Closer *closer.Manager) {
 			}
 		}
 	}()
-	Closer.Add()
-	go h.Write(ctx, Closer, errCh)
-	Closer.Add()
-	go h.Read(ctx, Closer, errCh)
-	Closer.Wait()
+	h.Closer.Add()
+	go h.Write(ctx, errCh)
+	h.Closer.Add()
+	go h.Read(ctx, errCh)
+	h.Closer.Wait()
 }
-func (h *Websocket) Write(ctx context.Context, Closer *closer.Manager, errCh chan error) {
-	defer Closer.Done()
+func (h *Websocket) Write(ctx context.Context, errCh chan error) {
+	defer h.Closer.Done()
 	defer func() {
 		time.Sleep(time.Second)
 		h.Close()
@@ -135,8 +137,8 @@ func (h *Websocket) Write(ctx context.Context, Closer *closer.Manager, errCh cha
 		}
 	}
 }
-func (h *Websocket) Read(ctx context.Context, Closer *closer.Manager, errCh chan error) {
-	defer Closer.Done()
+func (h *Websocket) Read(ctx context.Context, errCh chan error) {
+	defer h.Closer.Done()
 	defer h.logger.AddOperation("handler websocket read exit").AddLevel(newerror.LevelInfo).Log()
 	for {
 		messageType, message, err := h.conn.ReadMessage()

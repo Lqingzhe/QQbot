@@ -7,14 +7,13 @@ import (
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
 
-	"github.com/Lqingzhe/go-common-tool/closer"
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/bytedance/sonic"
 	"github.com/gorilla/websocket"
 )
 
-func (s *Service) Run(ctx context.Context, Closer *closer.Manager, config *model.Config, logger newlog.Logger) {
+func (s *Service) Run(ctx context.Context, config *model.Config, logger newlog.Logger) {
 	s.logCh = make(chan newlog.Logger, config.Service.ChannelLength)
 	l := config.ResponserList
 	p := make([]int64, 0, len(l))
@@ -29,7 +28,7 @@ func (s *Service) Run(ctx context.Context, Closer *closer.Manager, config *model
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	s.scheduleTask.Do(ctx, config, logger, s.sendCh)
-	Closer.Wait()
+	s.closer.Wait()
 }
 
 func (s *Service) SayHello(conn *websocket.Conn) {
