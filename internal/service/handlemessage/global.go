@@ -235,7 +235,7 @@ func (o *Operator) Do(ctx context.Context, key string, Event *model.Event, sendC
 		ctx, cancel = context.WithTimeout(ctx, time.Duration(o.config.Service.TimeoutSec)*time.Second)
 		defer cancel()
 		now := time.Now()
-		logger = logger.AddOperation("处理事件: " + key)
+		logger = logger.AddOperation("处理事件: " + key).AddTraceID(ctx.Value("trace_id").(string))
 		err := op(ctx, sendCh, Event)
 		if err != nil {
 			err2 := newerror.TranslateError(err)
