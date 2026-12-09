@@ -124,6 +124,6 @@ tool.RegisterReturnTool("set-long-term-memory", &saveMemoryTool{dbContext: dbCon
 ## 四、注意事项
 
 - 工具列表在 `chatllm.NewRunner` 中通过 `tool.GetTool()` **一次性快照**后传给 ADK。因此运行期调用 `AddTool` / `RemoveTool` 不会自动对已构建的 Runner 生效，需要重建 Agent 才能生效。
-- 运行期可通过 `Tool.AddTool` / `Tool.RemoveTool` 动态调整已注册集合（`internal/service/web_control.go` 的后台控制目前为预留空壳）。
+- 运行期可通过 `Tool.AddTool` / `Tool.RemoveTool` 动态调整已注册集合（`../internal/service/webcontrol/model.go` 的后台控制目前为预留空壳）。
 - 错误处理建议沿用项目风格：用 `newerror` 包装、带 `trace_id` 记录日志。
 - 内置工具：`get-time-now`（在 `agenttool.NewTool` 的 `registerOfficialTimelinessTool` 中注册）。

@@ -2,7 +2,7 @@ package eventplug
 
 import (
 	"qqbot/internal/model"
-	"qqbot/internal/service/handlemessage"
+	"qqbot/internal/service/qqbotservice/handlemessage"
 )
 
 func RegisterEventPlug(Config *model.Config) *handlemessage.OperateHub {

@@ -2,11 +2,11 @@ package scheduletaskplug
 
 import (
 	"qqbot/internal/plug/scheduletaskplug/scheduletaskexample"
-	"qqbot/internal/service"
+	"qqbot/internal/service/qqbotservice"
 )
 
-func RegisterScheduleTask() (*service.TaskHub, error) {
-	scheduleTaskHub := service.NewScheduleTaskHub()
+func RegisterScheduleTask() (*qqbotservice.TaskHub, error) {
+	scheduleTaskHub := qqbotservice.NewScheduleTaskHub()
 	var err error
 	//注册只需：scheduleTaskHub.RegisterScheduleTask(taskName,taskFunc)
 	//其中taskFunc的签名为type Task func(context.Context, *model.Config, newlog.Logger, chan<- model.WebsocketMessage)

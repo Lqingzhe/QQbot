@@ -1,9 +1,9 @@
-package service
+package qqbotservice
 
 import (
 	"qqbot/internal/agent"
 	"qqbot/internal/model"
-	"qqbot/internal/service/handlemessage"
+	"qqbot/internal/service/qqbotservice/handlemessage"
 
 	"github.com/Lqingzhe/go-common-tool/closer"
 	newlog "github.com/Lqingzhe/go-common-tool/log"

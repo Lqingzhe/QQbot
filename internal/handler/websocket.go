@@ -5,7 +5,7 @@ import (
 	"errors"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
-	"qqbot/internal/service"
+	"qqbot/internal/service/qqbotservice"
 	"time"
 	"uuid"
 
@@ -21,10 +21,10 @@ type Websocket struct {
 	conn    *websocket.Conn
 	cancel  context.CancelFunc
 	SendCh  chan model.WebsocketMessage
-	service *service.Service
+	service *qqbotservice.Service
 }
 
-func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Logger, Service *service.Service) (newHandler *Websocket, err error) {
+func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Logger, Service *qqbotservice.Service) (newHandler *Websocket, err error) {
 	URL := "ws://" + Config.Handler.Websocket.Host + ":" + Config.Handler.Websocket.Port + "?access_token=" + Config.Handler.Websocket.Token
 	conn, resp, err := websocket.DefaultDialer.Dial(URL, nil)
 	if err != nil {
@@ -64,6 +64,7 @@ func (h *Websocket) Run(ctx context.Context) {
 			AddError(errors.New("connect is nil"), newerror.CodeInternalError).
 			AddLevel(newerror.LevelError).
 			Log()
+		h.Closer.Close()
 		return
 	}
 	if h.service == nil {
@@ -71,6 +72,7 @@ func (h *Websocket) Run(ctx context.Context) {
 			AddError(errors.New("service is nil"), newerror.CodeInternalError).
 			AddLevel(newerror.LevelError).
 			Log()
+		h.Closer.Close()
 		return
 	}
 	if h.SendCh == nil {
@@ -78,6 +80,7 @@ func (h *Websocket) Run(ctx context.Context) {
 			AddError(errors.New("sendCh is nil"), newerror.CodeInternalError).
 			AddLevel(newerror.LevelError).
 			Log()
+		h.Closer.Close()
 		return
 	}
 	ctx, cancel := context.WithCancel(ctx)
