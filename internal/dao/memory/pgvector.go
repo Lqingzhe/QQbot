@@ -74,7 +74,7 @@ func (i *MemoryInfo) UpdateDB(ctx context.Context, dbContext commondao.DBContext
 	args := make([]any, 0, len(i.Data)*5)
 	caseSQL.WriteString("UPDATE memory_models SET catch_times = CASE")
 	for _, data := range i.Data {
-		caseSQL.WriteString(" WHEN session_id = ? AND is_private = ? AND memory_id = ? THEN ?")
+		caseSQL.WriteString(" WHEN session_id = ? AND is_private = ? AND memory_id = ? THEN ?::bigint")
 		args = append(args, data.SessionID, data.IsPrivate, data.MemoryID, data.CatchTimes)
 	}
 	caseSQL.WriteString(" END WHERE (session_id, is_private, memory_id) IN (")
