@@ -195,6 +195,7 @@ global:
 # HTTP 接口（预留后台管理）
 api:
   listenerPost: 8080
+  loginToken: "token"
 
 # WebSocket 连接 NapCat
 handler:
@@ -217,7 +218,7 @@ service:
       - "？"
     helloMessage: "上线啦"
     byeMessage: "下线啦"
-  dbChoseVectorSimilar: 0.75 # 向量检索的相似度/距离阈值（0-1，越高表示筛选越严）
+  dbChoseVectorSimilar: 0.75 # 数据库向量检索的相似度/距离阈值（0-1，越高表示筛选越严）
 
 # 数据库
 dao:
@@ -258,7 +259,7 @@ agent:
       你是对话压缩器……
     distillPrompt: |
       你是长期记忆提取器，只输出 JSON 数组……
-    deadlingChooseScore: 0.6         # 记忆有效分阈值（0-1，数据库的筛选标准，越高越严）
+    deadlingChooseScore: 0.6         # 记忆有效分阈值（0-1，根据公式得到的分数的筛选标准，越高越严）
     timeoutScore: 0.3                # 记忆淘汰分阈值（0-1，低于这个值的记忆会被删除）
 
 # 允许响应的会话列表
