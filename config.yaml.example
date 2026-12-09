@@ -5,6 +5,7 @@ global:
 # API配置
 api:
   listenerPost: 8080
+  loginToken: "token"
 
 # Handler配置
 handler:

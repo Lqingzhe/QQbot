@@ -13,7 +13,8 @@ type Config struct {
 }
 
 type GlobalConfig struct {
-	DeviceID int `yaml:"deviceID"`
+	DeviceID   int    `yaml:"deviceID"`
+	LoginToken string `yaml:"loginToken"`
 }
 
 type ApiConfig struct {
