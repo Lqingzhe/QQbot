@@ -28,10 +28,6 @@ import (
 	"github.com/pgvector/pgvector-go"
 )
 
-//func init() {
-//	gob.Register(&schema.Message{})
-//}
-
 type Agent struct {
 	Config      *model.Config
 	Logger      newlog.Logger
