@@ -30,10 +30,11 @@ func (o *Operator) handleMessage(ctx context.Context, messageID int64, sendUserI
 		}
 		var finalErr error
 		var repeatMessage string
-		//正则过滤消息
-		isNeedLLMConsume := true
 
-		if isNeedLLMConsume {
+		repeatMessage, isMatch:=o.Filter.Filter(ctx, sessionID, isPrivate, message)
+
+
+		if !isMatch {
 			repeatMessage, err = o.agent.Chat(ctx, message, sessionID, isPrivate, isBeenAt)
 			if newerror.WhetherInterrupt(err, &finalErr) {
 				return traceID, finalErr
@@ -41,13 +42,13 @@ func (o *Operator) handleMessage(ctx context.Context, messageID int64, sendUserI
 		}
 		messageSegment := myutil.MakeTextMessageSegment(repeatMessage)
 
-		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, sendUserID, false, traceID, message, isNeedLLMConsume)
+		messageDao := messagedao.NewMessageInfo().SetMessage(sessionID, messageID, isPrivate, sendUserID, false, traceID, message, !isMatch)
 		err = commondao.Set(ctx, o.dbContext, messageDao)
 		if newerror.WhetherInterrupt(err, &finalErr) {
 			return traceID, finalErr
 		}
 		if repeatMessage != "" {
-			messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), true, traceID, repeatMessage, isNeedLLMConsume)
+			messageDao = messageDao.SetMessage(sessionID, 0, isPrivate, o.operateHub.GetSelfQQ(), true, traceID, repeatMessage, !isMatch)
 			err = commondao.Set(ctx, o.dbContext, messageDao)
 			if newerror.WhetherInterrupt(err, &finalErr) {
 				return traceID, finalErr

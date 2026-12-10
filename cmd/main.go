@@ -13,11 +13,11 @@ import (
 	"qqbot/internal/config"
 	"qqbot/internal/dao"
 	"qqbot/internal/handler"
+	"qqbot/internal/handler/ginhandler"
 	"qqbot/internal/model"
 	"qqbot/internal/plug"
 	"qqbot/internal/service/qqbotservice"
 	"qqbot/internal/service/qqbotservice/handlemessage"
-	"qqbot/internal/service/webcontrol"
 	"time"
 
 	"github.com/Lqingzhe/go-common-tool/closer"
@@ -69,7 +69,7 @@ func main() {
 		logger.LogInitInfo("dbContext create success")
 	}
 
-	eventOperatorHub, scheduleTask, agentTool, err := plug.RegisterPlug(Config, dbContext, logger)
+	eventOperatorHub, scheduleTask, messageFilter, agentTool, err := plug.RegisterPlug(Config, dbContext, logger)
 	if err != nil {
 		logger.LogInitFatal(err, "plug register failed")
 	} else {
@@ -107,7 +107,7 @@ func main() {
 
 	messageSendCh := make(chan model.WebsocketMessage, Config.Handler.MessageCacheLength)
 
-	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, logger, Config, Closer, messageSendCh, Agent)
+	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, messageFilter, dbContext, logger, Config, Closer, messageSendCh, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")
 	} else {
@@ -115,7 +115,7 @@ func main() {
 	}
 
 	Service := qqbotservice.NewService(Config, Closer, eventOperator, scheduleTask, Agent, messageSendCh)
-	WebManager := webcontrol.NewControl(Config, Closer, Service)
+	WebManager := ginhandler.NewControl(Config, Closer, Service)
 
 	Handler, err := handler.NewWebsocket(Config, Closer, logger, Service, messageSendCh)
 	if err != nil {

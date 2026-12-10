@@ -7,6 +7,7 @@ import (
 	"qqbot/internal/agent"
 	"qqbot/internal/dao"
 	messagedao "qqbot/internal/dao/message"
+	"qqbot/internal/messagemiddleware"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
 	"qqbot/internal/tool"
@@ -134,6 +135,7 @@ func (o *OperateHub) registerBasicOp(key string, op Operate) {
 
 type Operator struct {
 	operateHub *OperateHub
+	Filter     *messagemiddleware.FilterModel
 	dbContext  *dao.DBContext
 	logger     newlog.Logger
 	config     *model.Config
@@ -141,9 +143,10 @@ type Operator struct {
 	agent      *agent.Agent
 }
 
-func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger newlog.Logger, config *model.Config, Closer *closer.Manager, SendCh chan model.WebsocketMessage, Agent *agent.Agent) (*Operator, error) {
+func NewEventOperator(OperateHub *OperateHub, messageFilter *messagemiddleware.FilterModel, dbContext *dao.DBContext, logger newlog.Logger, config *model.Config, Closer *closer.Manager, SendCh chan model.WebsocketMessage, Agent *agent.Agent) (*Operator, error) {
 	newOperator := &Operator{
 		operateHub: OperateHub,
+		Filter:     messageFilter,
 		dbContext:  dbContext,
 		logger:     logger,
 		config:     config,
