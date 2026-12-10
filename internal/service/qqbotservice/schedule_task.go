@@ -5,13 +5,9 @@ import (
 	"errors"
 	"log"
 	"qqbot/internal/model"
-	until "qqbot/internal/tool"
 	"sync"
-	"time"
 
-	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
-	"github.com/bytedance/sonic"
 )
 
 type Task func(context.Context, *model.Config, newlog.Logger, chan<- model.WebsocketMessage)
@@ -36,20 +32,7 @@ func NewScheduleTaskHub() *TaskHub {
 		taskInfo: make(map[string]Task),
 		ctxHub:   make(map[string]context.CancelFunc),
 	}
-	newTaskHub.registerBasicScheduleTask("pingTest", func(ctx context.Context, config *model.Config, logger newlog.Logger, sendCh chan<- model.WebsocketMessage) {
-		ticker := time.NewTicker(8 * time.Hour)
-		now := time.Now()
-		for {
-			select {
-			case <-ctx.Done():
-				logger.AddOperation("退出ping test").AddLatencyAndTime(now).AddLevel(newerror.LevelInfo).Log()
-				return
-			case <-ticker.C:
-				data, _ := sonic.Marshal(until.MakePrivateMessage(config.Service.ManagerQQ, "pingTest", []*model.MessageSegment{until.MakeTextMessageSegment("ping")}))
-				sendCh <- until.MakeTextWebsocketMessage(data)
-			}
-		}
-	})
+	//newTaskHub.registerBasicScheduleTask()
 
 	return newTaskHub
 }
