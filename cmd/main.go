@@ -13,6 +13,7 @@ import (
 	"qqbot/internal/config"
 	"qqbot/internal/dao"
 	"qqbot/internal/handler"
+	"qqbot/internal/model"
 	"qqbot/internal/plug"
 	"qqbot/internal/service/qqbotservice"
 	"qqbot/internal/service/qqbotservice/handlemessage"
@@ -103,17 +104,20 @@ func main() {
 		logger.LogInitInfo("isRepeatModel create success")
 	}
 	Agent := agent.NewAgent(Config, logger, dbContext, snowflakeNode, chatLLM, embeddingModel, memoryManager, judgeRepeat)
-	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, logger, Config, Agent)
+
+	messageSendCh := make(chan model.WebsocketMessage, Config.Handler.MessageCacheLength)
+
+	eventOperator, err := handlemessage.NewEventOperator(eventOperatorHub, dbContext, logger, Config, Closer, messageSendCh, Agent)
 	if err != nil {
 		logger.LogInitFatal(err, "handlemessage create fail")
 	} else {
 		logger.LogInitInfo("handlemessage create success")
 	}
 
-	Service := qqbotservice.NewService(Config, Closer, eventOperator, scheduleTask, Agent)
+	Service := qqbotservice.NewService(Config, Closer, eventOperator, scheduleTask, Agent, messageSendCh)
 	WebManager := webcontrol.NewControl(Config, Closer, Service)
 
-	Handler, err := handler.NewWebsocket(Config, Closer, logger, Service)
+	Handler, err := handler.NewWebsocket(Config, Closer, logger, Service, messageSendCh)
 	if err != nil {
 		logger.LogInitFatal(err, "handler create fail")
 	} else {

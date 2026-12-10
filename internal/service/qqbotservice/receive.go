@@ -10,7 +10,6 @@ import (
 	newerror "github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/bytedance/sonic"
-	"github.com/gorilla/websocket"
 )
 
 func (s *Service) Run(ctx context.Context, config *model.Config, logger newlog.Logger) {
@@ -29,13 +28,6 @@ func (s *Service) Run(ctx context.Context, config *model.Config, logger newlog.L
 	defer cancel()
 	s.scheduleTask.Do(ctx, config, logger, s.sendCh)
 	s.closer.Wait()
-}
-
-func (s *Service) SayHello(conn *websocket.Conn) {
-	s.operatorHub.SayHello(conn)
-}
-func (s *Service) SayBye(conn *websocket.Conn) {
-	s.operatorHub.SayBye(conn)
 }
 
 func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data []byte) {

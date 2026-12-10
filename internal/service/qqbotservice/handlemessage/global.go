@@ -13,15 +13,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lqingzhe/go-common-tool/closer"
 	"github.com/Lqingzhe/go-common-tool/commondao"
 	"github.com/Lqingzhe/go-common-tool/error"
 	newlog "github.com/Lqingzhe/go-common-tool/log"
 	"github.com/bytedance/sonic"
-	"github.com/gorilla/websocket"
 )
 
 type Operate func(context.Context, chan<- model.WebsocketMessage, *model.Event) error
-type messageConsume func() (traceID string, err error)
+type messageConsume func(int64, bool, chan<- model.WebsocketMessage) (traceID string, err error)
 
 type GroupList struct {
 	List map[int64]chan messageConsume
@@ -137,15 +137,17 @@ type Operator struct {
 	dbContext  *dao.DBContext
 	logger     newlog.Logger
 	config     *model.Config
+	Closer     *closer.Manager
 	agent      *agent.Agent
 }
 
-func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger newlog.Logger, config *model.Config, Agent *agent.Agent) (*Operator, error) {
+func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger newlog.Logger, config *model.Config, Closer *closer.Manager, SendCh chan model.WebsocketMessage, Agent *agent.Agent) (*Operator, error) {
 	newOperator := &Operator{
 		operateHub: OperateHub,
 		dbContext:  dbContext,
 		logger:     logger,
 		config:     config,
+		Closer:     Closer,
 		agent:      Agent,
 	}
 	newOperator.registerOfficialOP()
@@ -153,51 +155,57 @@ func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger n
 	if err != nil {
 		return nil, err
 	}
-	for _, workCh := range newOperator.operateHub.groupList.List {
-		go newOperator.consumeMessage(workCh)
+	newOperator.Closer.Add()
+	go func() {
+		defer newOperator.Closer.Done()
+		newOperator.Closer.Wait()
+		newOperator.operateHub.groupList.rwMu.Lock()
+		for _, workCh := range newOperator.operateHub.groupList.List {
+			close(workCh)
+			//delete(newOperator.operateHub.groupList.List, id)
+		}
+		newOperator.operateHub.groupList.rwMu.Unlock()
+		newOperator.operateHub.privateList.rwMu.Lock()
+		for _, workCh := range newOperator.operateHub.privateList.List {
+			close(workCh)
+			//delete(newOperator.operateHub.privateList.List, id)
+		}
+		newOperator.operateHub.privateList.rwMu.Unlock()
+	}()
+	for id, workCh := range newOperator.operateHub.groupList.List {
+		newOperator.Closer.Add()
+		go newOperator.consumeMessage(SendCh, workCh, id, false)
 	}
-	for _, workCh := range newOperator.operateHub.privateList.List {
-		go newOperator.consumeMessage(workCh)
+	for id, workCh := range newOperator.operateHub.privateList.List {
+		newOperator.Closer.Add()
+		go newOperator.consumeMessage(SendCh, workCh, id, true)
 	}
 	return newOperator, nil
 }
-func (o *Operator) SayHello(conn *websocket.Conn) {
+func (o *Operator) SayHello(sendCh chan model.WebsocketMessage, sessionID int64, isPrivate bool) {
 	helloMessage := o.operateHub.config.Service.ReplyMessageHub.HelloMessage
-	for qqid := range o.operateHub.privateList.List {
-		data, _ := sonic.Marshal(myutil.MakePrivateMessage(qqid, "hello", []*model.MessageSegment{myutil.MakeTextMessageSegment(helloMessage)}))
-		msg := myutil.MakeTextWebsocketMessage(data)
-		err := conn.WriteMessage(msg.MessageType, msg.Message)
-		if err != nil {
-			return
-		}
+	segMessage := myutil.MakeTextMessageSegment(helloMessage)
+	var message model.Message
+	if isPrivate {
+		message = myutil.MakePrivateMessage(sessionID, "say hello", []*model.MessageSegment{segMessage})
+	} else {
+		message = myutil.MakeGroupMessage(sessionID, "say hello", []*model.MessageSegment{segMessage})
 	}
-	for groupid := range o.operateHub.groupList.List {
-		data, _ := sonic.Marshal(myutil.MakeGroupMessage(groupid, "hello", []*model.MessageSegment{myutil.MakeTextMessageSegment(helloMessage)}))
-		msg := myutil.MakeTextWebsocketMessage(data)
-		err := conn.WriteMessage(msg.MessageType, msg.Message)
-		if err != nil {
-			return
-		}
-	}
+	data, _ := sonic.Marshal(message)
+	sendCh <- myutil.MakeTextWebsocketMessage(data)
 }
-func (o *Operator) SayBye(conn *websocket.Conn) {
+func (o *Operator) SayBye(sendCh chan model.WebsocketMessage, sessionID int64, isPrivate bool) {
 	byeMessage := o.operateHub.config.Service.ReplyMessageHub.ByeMessage
-	for qqid := range o.operateHub.privateList.List {
-		data, _ := sonic.Marshal(myutil.MakePrivateMessage(qqid, "bye", []*model.MessageSegment{myutil.MakeTextMessageSegment(byeMessage)}))
-		msg := myutil.MakeTextWebsocketMessage(data)
-		err := conn.WriteMessage(msg.MessageType, msg.Message)
-		if err != nil {
-			return
-		}
+	segMessage := myutil.MakeTextMessageSegment(byeMessage)
+	var message model.Message
+	if isPrivate {
+		message = myutil.MakePrivateMessage(sessionID, "say hello", []*model.MessageSegment{segMessage})
+	} else {
+		message = myutil.MakeGroupMessage(sessionID, "say hello", []*model.MessageSegment{segMessage})
 	}
-	for groupid := range o.operateHub.groupList.List {
-		data, _ := sonic.Marshal(myutil.MakeGroupMessage(groupid, "bye", []*model.MessageSegment{myutil.MakeTextMessageSegment(byeMessage)}))
-		msg := myutil.MakeTextWebsocketMessage(data)
-		err := conn.WriteMessage(msg.MessageType, msg.Message)
-		if err != nil {
-			return
-		}
-	}
+	data, _ := sonic.Marshal(message)
+	sendCh <- myutil.MakeTextWebsocketMessage(data)
+
 }
 func (o *Operator) HandleApiRequest(ctx context.Context, messageID int64, requestID string) {
 	go func() {

@@ -19,9 +19,10 @@ type Service struct {
 	agent        *agent.Agent
 }
 
-func NewService(config *model.Config, Closer *closer.Manager, operatorHub *handlemessage.Operator, taskHub *TaskHub, agent *agent.Agent) *Service {
+func NewService(config *model.Config, Closer *closer.Manager, operatorHub *handlemessage.Operator, taskHub *TaskHub, agent *agent.Agent, SendCh chan model.WebsocketMessage) *Service {
 	return &Service{
 		logCh:        make(chan newlog.Logger, config.Service.ChannelLength),
+		sendCh:       SendCh,
 		config:       config,
 		closer:       Closer,
 		operatorHub:  operatorHub,
@@ -29,6 +30,7 @@ func NewService(config *model.Config, Closer *closer.Manager, operatorHub *handl
 		agent:        agent,
 	}
 }
-func (s *Service) SetSendCh(sendCh chan model.WebsocketMessage) {
-	s.sendCh = sendCh
-}
+
+//func (s *Service) SetSendCh(sendCh chan model.WebsocketMessage) {
+//	s.sendCh = sendCh
+//}

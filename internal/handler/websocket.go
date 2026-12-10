@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
 	"qqbot/internal/service/qqbotservice"
@@ -24,7 +25,7 @@ type Websocket struct {
 	service *qqbotservice.Service
 }
 
-func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Logger, Service *qqbotservice.Service) (newHandler *Websocket, err error) {
+func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Logger, Service *qqbotservice.Service, SendCh chan model.WebsocketMessage) (newHandler *Websocket, err error) {
 	URL := "ws://" + Config.Handler.Websocket.Host + ":" + Config.Handler.Websocket.Port + "?access_token=" + Config.Handler.Websocket.Token
 	conn, resp, err := websocket.DefaultDialer.Dial(URL, nil)
 	if err != nil {
@@ -35,13 +36,11 @@ func NewWebsocket(Config *model.Config, Closer *closer.Manager, logger newlog.Lo
 		}
 		return nil, newerror.MakeError(newerror.CodeWebSocketUpgradeFailed, err, newerror.LevelError).SetHttpError(-1, "tcp connect error")
 	}
-	ch := make(chan model.WebsocketMessage, Config.Handler.MessageCacheLength)
-	Service.SetSendCh(ch)
 	return &Websocket{
 		logger:  logger,
 		Closer:  Closer,
 		conn:    conn,
-		SendCh:  ch,
+		SendCh:  SendCh,
 		service: Service,
 	}, nil
 }
@@ -125,12 +124,25 @@ func (h *Websocket) Write(ctx context.Context, errCh chan error) {
 		h.Close()
 	}()
 	defer h.logger.AddOperation("handler websocket write exit").AddLevel(newerror.LevelInfo).Log()
-	defer h.service.SayBye(h.conn)
-	h.service.SayHello(h.conn)
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			fmt.Println("handler websocket write exit")
+			for {
+				select {
+				case msg := <-h.SendCh:
+					err := h.conn.WriteMessage(msg.MessageType, msg.Message)
+					if err != nil {
+						errCh <- newerror.MakeError(newerror.CodeWebSocketWriteError, err, newerror.LevelError)
+						return
+					}
+				default:
+					time.Sleep(time.Millisecond * 500)
+					if len(h.SendCh) == 0 {
+						return
+					}
+				}
+			}
 		case msg := <-h.SendCh:
 			err := h.conn.WriteMessage(msg.MessageType, msg.Message)
 			if err != nil {

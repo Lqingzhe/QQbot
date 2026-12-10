@@ -17,8 +17,8 @@ import (
 )
 
 // func(context.Context, chan model.Message,*model.Event) error
-func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.WebsocketMessage, sessionID int64, messageID int64, isPrivate bool, sendUserID int64, isBeenAt bool, message string) messageConsume {
-	return func() (traceID string, err error) {
+func (o *Operator) handleMessage(ctx context.Context, messageID int64, sendUserID int64, isBeenAt bool, message string) messageConsume {
+	return func(sessionID int64, isPrivate bool, SendCh chan<- model.WebsocketMessage) (traceID string, err error) {
 		defer func() {
 			err = newerror.TranslateError(err).AddErrorTrace("messageType:handleMessage")
 		}()
@@ -62,15 +62,18 @@ func (o *Operator) handleMessage(ctx context.Context, sendCh chan<- model.Websoc
 			if err2 != nil {
 				return traceID, newerror.MakeError(newerror.CodeInternalError, err2, newerror.LevelError)
 			}
-			sendCh <- myutil.MakeTextWebsocketMessage(data)
+			SendCh <- myutil.MakeTextWebsocketMessage(data)
 		}
 		return traceID, finalErr
 	}
 }
-func (o *Operator) consumeMessage(workCh <-chan messageConsume) {
+func (o *Operator) consumeMessage(SendCh chan model.WebsocketMessage, workCh <-chan messageConsume, sessionID int64, isPrivate bool) {
+	defer o.Closer.Done()
+	o.SayHello(SendCh, sessionID, isPrivate)
+	defer o.SayBye(SendCh, sessionID, isPrivate)
 	for work := range workCh {
 		now := time.Now()
-		traceID, err := work()
+		traceID, err := work(sessionID, isPrivate, SendCh)
 		logger := o.logger.AddOperation("consume message").AddTraceID(traceID).AddLatencyAndTime(now)
 		if err != nil {
 			err2 := newerror.TranslateError(err)
@@ -134,7 +137,7 @@ func Private(operator *Operator) Operate {
 			}
 		}
 		message := builder.String()
-		ch <- operator.handleMessage(ctx, sendCh, event.Sender.UserID, event.MessageID, true, event.Sender.UserID, false, message)
+		ch <- operator.handleMessage(ctx, event.MessageID, event.Sender.UserID, false, message)
 		return nil
 		//message.NewMessageInfo().SetPrivateMessage(event.Sender.UserID,event.MessageID,event.)
 	}
@@ -211,7 +214,7 @@ func Group(operator *Operator) Operate {
 			}
 		}
 		message := builder.String()
-		ch <- operator.handleMessage(ctx, sendCh, event.GroupID, event.MessageID, false, event.Sender.UserID, isAtBot, message)
+		ch <- operator.handleMessage(ctx, event.MessageID, event.Sender.UserID, isAtBot, message)
 		return nil
 	}
 }
