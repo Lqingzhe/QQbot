@@ -21,8 +21,11 @@ func New() *Model {
 		match: regexp.MustCompile(`/每日亿句`),
 	}
 }
+func (i *Model) GetCatchMessage() string {
+	return "/每日亿句"
+}
 func (i *Model) GetDescription() string {
-	return "/每日亿句  获取一个句子，反正你试试就知道了"
+	return "获取一个句子，反正你试试就知道了"
 }
 func (i *Model) WhetherChoose(message string) bool {
 	return i.match.MatchString(message)
@@ -39,7 +42,7 @@ type resp struct {
 	RawMessage json.RawMessage `json:"raw_message"`
 }
 
-func (i *Model) Filter(ctx context.Context, sessionID int64, isPrivate bool, message string) (repeat string, err error) {
+func (i *Model) Repeat(ctx context.Context, sessionID int64, isPrivate bool, message string) (repeat string, err error) {
 	responser, err := http.Get("https://v1.hitokoto.cn")
 	if err != nil {
 		return "", newerror.MakeError(newerror.CodeThirdPartyError, err, newerror.LevelWarn)
@@ -56,9 +59,9 @@ func (i *Model) Filter(ctx context.Context, sessionID int64, isPrivate bool, mes
 	}
 	var output string
 	if Resp.FromWho == "" {
-		output = fmt.Sprintf("\"%s\"\n————%s", Resp.Hitokoto, Resp.From)
+		output = fmt.Sprintf("\"%s\"\n—— %s", Resp.Hitokoto, Resp.From)
 	} else {
-		output = fmt.Sprintf("\"%s\"\n————%s\n%s", Resp.Hitokoto, Resp.From, Resp.FromWho)
+		output = fmt.Sprintf("\"%s\"\n—— %s\n%s", Resp.Hitokoto, Resp.From, Resp.FromWho)
 	}
 	return output, nil
 }
