@@ -1,4 +1,4 @@
-package webcontrol
+package ginhandler
 
 import "github.com/gin-gonic/gin"
 

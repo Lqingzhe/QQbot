@@ -3,9 +3,9 @@ package api
 import (
 	"context"
 	"net/http"
+	"qqbot/internal/handler/ginhandler"
 	"qqbot/internal/middleware"
 	"qqbot/internal/model"
-	"qqbot/internal/service/webcontrol"
 	"strconv"
 
 	"github.com/Lqingzhe/go-common-tool/closer"
@@ -27,11 +27,11 @@ func NewWebControl(Config *model.Config, Closer *closer.Manager, logger newlog.L
 		logger: logger,
 	}
 }
-func (c *WebControl) Run(ctx context.Context, webManager *webcontrol.Manager) {
+func (c *WebControl) Run(ctx context.Context, ginHandler *ginhandler.Manager) {
 	g := gin.New()
 	gin.SetMode(gin.ReleaseMode)
 
-	i := webManager
+	i := ginHandler
 
 	g.Use(gin.Recovery(), middleware.Cors(), middleware.WithContext(ctx), middleware.Log(c.logger))
 	g.GET("/", func(c *gin.Context) {
