@@ -158,7 +158,7 @@ func NewEventOperator(OperateHub *OperateHub, dbContext *dao.DBContext, logger n
 	newOperator.Closer.Add()
 	go func() {
 		defer newOperator.Closer.Done()
-		newOperator.Closer.Wait()
+		<-newOperator.Closer.Wait()
 		newOperator.operateHub.groupList.rwMu.Lock()
 		for _, workCh := range newOperator.operateHub.groupList.List {
 			close(workCh)

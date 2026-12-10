@@ -148,5 +148,5 @@ func (c *WebControl) Run(ctx context.Context, webManager *webcontrol.Manager) {
 		}
 	}
 	go g.Run(":" + strconv.FormatInt(c.Config.Api.ListenerPost, 10))
-	c.Closer.Wait()
+	<-c.Closer.Wait()
 }

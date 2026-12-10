@@ -115,7 +115,7 @@ func (h *Websocket) Run(ctx context.Context) {
 	go h.Write(ctx, errCh)
 	h.Closer.Add()
 	go h.Read(ctx, errCh)
-	h.Closer.Wait()
+	<-h.Closer.Wait()
 }
 func (h *Websocket) Write(ctx context.Context, errCh chan error) {
 	defer h.Closer.Done()

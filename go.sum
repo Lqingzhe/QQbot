@@ -8,6 +8,8 @@ github.com/Lqingzhe/go-common-tool v0.0.7 h1:wcHEQQfrf4bFxk2sFbI8ua0GYVTxF/HVHIT
 github.com/Lqingzhe/go-common-tool v0.0.7/go.mod h1:YFLEzKMl2TKXfjXl1UuETriHPwPCHE4PBrIqhkkd3Nk=
 github.com/Lqingzhe/go-common-tool v0.0.8 h1:Tiboz4vSn5/zsdulQ3yRhocDx5qy+POUfbRPZk0M03c=
 github.com/Lqingzhe/go-common-tool v0.0.8/go.mod h1:YFLEzKMl2TKXfjXl1UuETriHPwPCHE4PBrIqhkkd3Nk=
+github.com/Lqingzhe/go-common-tool v0.1.0 h1:9H/m9iYjUz6XduTrhBYBwGGnalxhd5Ey9c7mVXmMurs=
+github.com/Lqingzhe/go-common-tool v0.1.0/go.mod h1:YFLEzKMl2TKXfjXl1UuETriHPwPCHE4PBrIqhkkd3Nk=
 github.com/RealAlexandreAI/json-repair v0.0.19 h1:baerGHC8ahygxbh2xeKsF59DJEMFjJvm0AjYZ4QigdY=
 github.com/RealAlexandreAI/json-repair v0.0.19/go.mod h1:VbAKi6fhtCOpesCXt77rh0MvjPcRmw7kTiYMfIwh2BU=
 github.com/airbrake/gobrake v3.6.1+incompatible/go.mod h1:wM4gu3Cn0W0K7GUuVWnlXZU11AGBXMILnrdOU8Kn00o=
