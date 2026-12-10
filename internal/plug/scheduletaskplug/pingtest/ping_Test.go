@@ -1,4 +1,4 @@
-package pingTest
+package pingtest
 
 import (
 	"context"
