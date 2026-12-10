@@ -57,7 +57,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 			//处理群聊消息
 			s.operatorHub.Do(ctx, myutil.GetRoutKet(model.MessagePos.String(), model.GroupMsg.String()), event, s.sendCh, logger)
 		default:
-			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知MessageType:"+oneBotResp.MessageType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知MessageType:"+oneBotResp.MessageType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 			return
 		}
 	case model.NoticePos:
@@ -74,7 +74,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 			case model.NotifyNt_InputStatus:
 				s.operatorHub.Do(ctx, myutil.GetRoutKet(model.NoticePos.String(), model.NotifyNt.String(), model.NotifyNt_InputStatus.String()), event, s.sendCh, logger)
 			default:
-				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 				return
 			}
 		case model.EssenceNt:
@@ -84,7 +84,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 			case model.EssenceNt_Delete:
 				s.operatorHub.Do(ctx, myutil.GetRoutKet(model.NoticePos.String(), model.EssenceNt.String(), model.EssenceNt_Delete.String()), event, s.sendCh, logger)
 			default:
-				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelWarn)
 				return
 			}
 		case model.ClientStatusNt:
@@ -111,7 +111,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 				//处理解除禁言逻辑
 				s.operatorHub.Do(ctx, myutil.GetRoutKet(model.NoticePos.String(), model.GroupBanNt.String(), model.GroupBan_ListBan.String()), event, s.sendCh, logger)
 			default:
-				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("NoticeType: "+oneBotResp.NoticeType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 				return
 			}
 		case model.GroupIncreaseNt:
@@ -145,7 +145,7 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 		case model.GroupUploadNt:
 			s.operatorHub.Do(ctx, myutil.GetRoutKet(model.NoticePos.String(), model.GroupUploadNt.String()), event, s.sendCh, logger)
 		default:
-			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知NoticeType: "+oneBotResp.NoticeType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知NoticeType: "+oneBotResp.NoticeType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 			return
 		}
 	case model.RequestPos:
@@ -161,11 +161,11 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 				//机器人收到邀请，可根据实际情况选择
 				s.operatorHub.Do(ctx, myutil.GetRoutKet(model.RequestPos.String(), model.GroupReq.String(), model.GroupReq_Invite.String()), event, s.sendCh, logger)
 			default:
-				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("RequestType: "+oneBotResp.RequestType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelInfo)
+				s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("RequestType: "+oneBotResp.RequestType.String()+" 下的未知SubType: "+oneBotResp.SubType.String()), newerror.CodeParamValueInvalid).AddTraceID(oneBotResp.Echo).AddLevel(newerror.LevelWarn)
 				return
 			}
 		default:
-			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知RequestType: "+oneBotResp.RequestType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知RequestType: "+oneBotResp.RequestType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 			return
 		}
 	case model.MetaEventPos:
@@ -185,11 +185,11 @@ func (s *Service) DistributeMessage(logger newlog.Logger, traceID string, data [
 		case model.HeartBeatME:
 			s.operatorHub.Do(ctx, myutil.GetRoutKet(model.MetaEventPos.String(), model.HeartBeatME.String()), event, s.sendCh, logger)
 		default:
-			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知MetaEventType: "+oneBotResp.MetaEventType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+			s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知MetaEventType: "+oneBotResp.MetaEventType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 			return
 		}
 	default:
-		s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知PostType: "+oneBotResp.PostType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelError)
+		s.logCh <- logger.AddOperation("处理消息").AddError(errors.New("未知PostType: "+oneBotResp.PostType.String()), newerror.CodeParamValueInvalid).AddLevel(newerror.LevelWarn)
 		return
 	}
 }
